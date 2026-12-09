@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Pytest
+.pytest_cache/
+
+# Generated test reports
+reports/
+
+# IDE files
+.idea/
+
+# Playwright
+playwright-report/
+test-results/
+screenshots/
