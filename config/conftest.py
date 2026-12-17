@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 from config.settings import config as framework_config
 from utils.common_utils import CommonUtils
+from utils.dashboard_utils import DashboardUtils
 from utils.report_utils import ReportUtils
 
 
@@ -36,6 +37,13 @@ def pytest_sessionstart(session):
             f"{allure_relative}/results",
             f"{allure_relative}/report",
         ),
+    )
+
+
+def pytest_sessionfinish(session, exitstatus):
+    DashboardUtils.generate(
+        framework_config.report_dir,
+        framework_config.dashboard_dir,
     )
 
 
