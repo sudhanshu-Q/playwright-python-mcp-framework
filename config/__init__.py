@@ -1,3 +1,3 @@
-from .settings import config
+from .settings import PropertiesConfig, config
 
-__all__ = ["config"]
+__all__ = ["PropertiesConfig", "config"]

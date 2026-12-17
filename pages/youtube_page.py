@@ -1,27 +1,31 @@
 from playwright.sync_api import Page
-
 from .base_page import BasePage
 
 
 class YouTubePage(BasePage):
-    SEARCH_BOX = "input[name='search_query']"
-    VIDEO_TITLE = "ytd-video-renderer a#video-title, ytd-rich-item-renderer a#video-title"
+    def __init__(self, page: Page, base_url: str) -> None:
+        super().__init__(page, base_url)
+        from .object_repository import object_repository
+
+        self.repository = object_repository
+        self.search_box = object_repository.search_box_locator
+        self.video_title = object_repository.video_title_locator
+        self.video_locator = object_repository.video_locator
+        self.wait_until = object_repository.wait_until
+        self.wait_visible = object_repository.wait_visible
+        self.enter_key = object_repository.enter_key
 
     def search(self, query: str) -> None:
-        search_box = self.page.locator(self.SEARCH_BOX)
-        search_box.wait_for(state="visible")
-        search_box.fill(query)
-        search_box.press("Enter")
-        self.page.wait_for_load_state("domcontentloaded")
+        self.utils.fill(self.search_box, query, self.wait_visible)
+        self.utils.press(self.search_box, self.enter_key, self.wait_visible)
+        self.utils.wait_for_load(self.wait_until)
 
     def open_first_result(self) -> str:
-        first_video = self.page.locator(self.VIDEO_TITLE).first
-        first_video.wait_for(state="visible")
-        title = first_video.inner_text().strip()
-        first_video.click()
-        self.page.wait_for_load_state("domcontentloaded")
+        title = self.utils.get_text(self.video_title, wait_state=self.wait_visible)
+        self.utils.click(self.video_title, wait_state=self.wait_visible)
+        self.utils.wait_for_url("**/watch?v=*", self.wait_until)
         return title
 
     def play(self) -> None:
-        self.page.locator("video").first.wait_for(state="visible")
-        self.page.evaluate("document.querySelector('video')?.play()")
+        self.utils.wait_for_visible(self.video_locator, wait_state=self.wait_visible)
+        self.utils.evaluate(f"document.querySelector('{self.video_locator}')?.play()")
