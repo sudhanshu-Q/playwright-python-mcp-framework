@@ -1,17 +1,17 @@
 import pytest
 
-from config.settings import config
+from pages.object_repository import object_repository
 from pages.youtube_page import YouTubePage
 
 
 @pytest.mark.ui
-def test_youtube_ui_in_chrome(browser_page):
-    """Search YouTube and open the first video in Chrome."""
-    youtube = YouTubePage(browser_page, config.base_url)
+def test_youtube_ui_in_browser(browser_page):
+    """Search YouTube and open the first video in the configured browser."""
+    youtube = YouTubePage(browser_page, object_repository.base_url)
     youtube.open()
-    youtube.search("Playwright Python")
+    youtube.search(object_repository.search_query)
 
     title = youtube.open_first_result()
 
     assert title
-    assert "/watch?v=" in browser_page.url
+    assert object_repository.watch_url_fragment in browser_page.url

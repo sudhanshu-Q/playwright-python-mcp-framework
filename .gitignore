@@ -10,13 +10,16 @@ venv/
 # Pytest
 .pytest_cache/
 
-# Generated test reports
+# Generated test reports and archives
 reports/
+reports/archive/
 
 # IDE files
 .idea/
 
-# Playwright
+# Playwright and generated test artifacts
 playwright-report/
 test-results/
 screenshots/
+traces/
+allure-results/

@@ -2,30 +2,86 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import sync_playwright
+from config.settings import config as framework_config
+from utils.common_utils import CommonUtils
+from utils.report_utils import ReportUtils
 
-from config.settings import config
+
+ALLURE_RESULTS_DIR: Path | None = None
+ALLURE_REPORT_DIR: Path | None = None
+ALLURE_TIMESTAMP: str | None = None
+
+
+def pytest_configure(config):
+    global ALLURE_RESULTS_DIR, ALLURE_REPORT_DIR, ALLURE_TIMESTAMP
+
+    ALLURE_TIMESTAMP = ReportUtils.create_timestamp()
+    allure_root = Path(framework_config.report_dir) / f"allure-{ALLURE_TIMESTAMP}"
+    ALLURE_RESULTS_DIR = allure_root / "results"
+    ALLURE_REPORT_DIR = allure_root / "report"
+
+    if hasattr(config.option, "allure_report_dir"):
+        config.option.allure_report_dir = str(ALLURE_RESULTS_DIR)
+    if hasattr(config.option, "clean_alluredir"):
+        config.option.clean_alluredir = True
+
+
+def pytest_sessionstart(session):
+    allure_relative = f"allure-{ALLURE_TIMESTAMP}"
+    ReportUtils.archive_previous_reports(
+        framework_config.report_dir,
+        framework_config.archive_dir,
+        (
+            "pytest",
+            f"{allure_relative}/results",
+            f"{allure_relative}/report",
+        ),
+    )
 
 
 @pytest.fixture
 def browser_page(request):
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(
-            headless=config.headless,
-            channel=config.browser_channel,
-            slow_mo=config.slow_mo,
-        )
+        browser_type = getattr(playwright, framework_config.browser_name, None)
+        if browser_type is None:
+            raise ValueError(
+                f"Unsupported browser_name '{framework_config.browser_name}'. "
+                f"Use: {', '.join(framework_config.supported_browsers)}."
+            )
+
+        launch_options = {
+            "headless": framework_config.headless,
+            "slow_mo": framework_config.slow_mo,
+        }
+        if framework_config.browser_channel:
+            launch_options["channel"] = framework_config.browser_channel
+
+        browser = browser_type.launch(**launch_options)
         context = browser.new_context()
         page = context.new_page()
-        page.set_default_timeout(config.default_timeout_ms)
+        page.set_default_timeout(framework_config.default_timeout_ms)
+
+        if framework_config.trace_enabled:
+            if framework_config.trace_mode not in {"on", "retain-on-failure"}:
+                raise ValueError("trace_mode must be 'on' or 'retain-on-failure'")
+            context.tracing.start(screenshots=True, snapshots=True, sources=True)
 
         yield page
 
-        if hasattr(request.node, "rep_call") and request.node.rep_call.failed:
-            screenshot_dir = Path("screenshots")
-            screenshot_dir.mkdir(exist_ok=True)
-            page.screenshot(
-                path=str(screenshot_dir / f"{request.node.name}.png"),
-                full_page=True,
+        test_failed = hasattr(request.node, "rep_call") and request.node.rep_call.failed
+
+        if framework_config.trace_enabled:
+            trace_path = Path(framework_config.trace_dir) / f"{request.node.name}.zip"
+            if framework_config.trace_mode == "on" or test_failed:
+                trace_path.parent.mkdir(parents=True, exist_ok=True)
+                context.tracing.stop(path=str(trace_path))
+            else:
+                context.tracing.stop()
+
+        if test_failed:
+            CommonUtils(page).screenshot(
+                framework_config.screenshot_dir,
+                f"{request.node.name}.png",
             )
 
         context.close()
