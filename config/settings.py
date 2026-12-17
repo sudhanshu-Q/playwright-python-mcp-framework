@@ -77,6 +77,7 @@ class TestConfig:
     trace_mode: str
     report_dir: str
     archive_dir: str
+    dashboard_dir: str
     supported_browsers: tuple[str, ...]
 
 
@@ -96,6 +97,7 @@ config = TestConfig(
     trace_mode=_properties.get_required("trace_mode").lower(),
     report_dir=_properties.get_required("report_dir"),
     archive_dir=_properties.get_required("archive_dir"),
+    dashboard_dir=_properties.get_required("dashboard_dir"),
     supported_browsers=tuple(
         browser.strip()
         for browser in _properties.get_required("supported_browsers").split(",")

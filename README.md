@@ -19,7 +19,11 @@ pages/
 
 utils/
   common_utils.py         # Reusable Playwright actions
+  dashboard_utils.py      # Latest-run dashboard generation
+  report_utils.py         # Report archiving and timestamp helpers
   __init__.py
+
+dashboard_server.py       # Local dashboard web server
 
 tests/
   test_youtube_automation.py
@@ -28,6 +32,7 @@ Generated output:
   reports/pytest/         # Current pytest HTML report
   reports/allure-<date-time>/  # Current Allure results and report
   reports/archive/        # Timestamped previous reports
+  reports/dashboard/      # Latest-run dashboard
   screenshots/            # Failure screenshots
   traces/                 # Playwright trace ZIP files
 ```
@@ -76,6 +81,7 @@ trace_enabled=true
 trace_mode=retain-on-failure
 report_dir=reports
 archive_dir=reports/archive
+dashboard_dir=reports/dashboard
 supported_browsers=chromium,firefox,webkit
 ```
 
@@ -89,6 +95,7 @@ supported_browsers=chromium,firefox,webkit
 - `supported_browsers`: list used for browser validation
 - `report_dir`: active report output directory
 - `archive_dir`: location for previous reports
+- `dashboard_dir`: latest dashboard output directory
 
 For Google Chrome, use:
 
@@ -307,6 +314,44 @@ reports/
 ```
 
 Both active Allure reports and archived Allure reports use the `allure-YYYY-MM-DD_HH-MM-SS-microseconds` prefix.
+
+## Latest Report Dashboard
+
+A standalone dashboard summarizes the latest Allure and pytest run.
+
+```text
+reports/dashboard/index.html
+```
+
+It includes:
+
+- Total, passed, failed, skipped, broken, and unknown test counts
+- Test names, suites, descriptions, tags, and durations
+- Links to the latest Allure and pytest reports
+- Recent Playwright trace links
+- Recent failure screenshot links
+
+`DashboardUtils.generate()` extracts test details from the latest `allure-*` results directory and pytest HTML report. The dashboard is regenerated after pytest finishes through `pytest_sessionfinish` and can also be regenerated manually.
+
+Start a local web server:
+
+```powershell
+py -3 dashboard_server.py
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000/reports/dashboard/
+```
+
+Stop the server with `Ctrl+C`. You can also open `reports/dashboard/index.html` directly, although generated links work best through the local server.
+
+Generate the dashboard without starting the server:
+
+```powershell
+py -3 -c "from utils.dashboard_utils import DashboardUtils; print(DashboardUtils.generate('reports', 'reports/dashboard'))"
+```
 
 ## HTML and Allure Reports
 
