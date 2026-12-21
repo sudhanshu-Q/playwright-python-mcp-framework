@@ -22,10 +22,16 @@ pages/
 utils/
   common_utils.py         # Reusable Playwright actions
   dashboard_utils.py      # Latest-run dashboard generation
+  dashboard_runner.py     # Dashboard-triggered pytest runner
   report_utils.py         # Report archiving and timestamp helpers
   __init__.py
 
-dashboard_server.py       # Local dashboard web server
+dashboardView/
+  __init__.py
+  dashboard_server.py     # Local dashboard web server
+  test_dashboard_runner.py # Dashboard controls tests
+  dashboard/              # Generated dashboard page
+
 resources/
   dashboard.properties    # Dashboard host, port, and URL path
   dashboard_resource.py   # Dashboard resource loader
@@ -38,7 +44,6 @@ Generated output:
   reports/pytest/         # Current pytest HTML report
   reports/allure-<date-time>/  # Current Allure results and report
   reports/archive/        # Timestamped previous reports
-  reports/dashboard/      # Latest-run dashboard
   screenshots/            # Failure screenshots
   traces/                 # Playwright trace ZIP files
   logs/                   # Timestamped framework log files
@@ -130,7 +135,7 @@ trace_enabled=true
 trace_mode=retain-on-failure
 report_dir=reports
 archive_dir=reports/archive
-dashboard_dir=reports/dashboard
+dashboard_dir=dashboardView/dashboard
 supported_browsers=chromium,firefox,webkit
 ```
 
@@ -281,6 +286,14 @@ Run the complete suite:
 py -3 -m pytest
 ```
 
+Pytest discovers application tests in `tests/` and dashboard-control tests in `dashboardView/`.
+
+Run only the dashboard-control tests:
+
+```powershell
+py -3 -m pytest dashboardView/test_dashboard_runner.py -v
+```
+
 Run only UI-marked tests:
 
 ```powershell
@@ -293,13 +306,13 @@ Run one browser UI test:
 py -3 -m pytest tests/test_youtube_automation.py::test_youtube_ui_in_browser -v
 ```
 
-Run the YouTube Subscriptions test in parallel Chromium and Firefox browsers:
+Run the YouTube Subscriptions test with the configured browser:
 
 ```powershell
-py -3 -m pytest tests/test_youtube_ui_subscription.py -v -n 2
+py -3 -m pytest tests/test_youtube_ui_subscription.py -v
 ```
 
-The test is parametrized with `browser_name=["chromium", "firefox"]`. The framework's `browser_page` fixture uses each parameter to launch the matching browser in a separate pytest-xdist worker.
+The framework's `browser_page` fixture uses the selected browser to launch the matching Playwright browser.
 
 This generates the pytest HTML report and timestamped Allure raw results automatically:
 
@@ -330,7 +343,7 @@ pytest_plugins = ["config.conftest"]
 
 The `pytest_configure` and `pytest_sessionstart` hooks create a timestamped Allure output directory and archive the previous reports. The `browser_name` fixture selects the browser, while `browser_page` launches it:
 
-1. Selects Chromium or Firefox from the parametrized browser fixture.
+1. Selects the browser from the dashboard or the configured default.
 2. Creates the selected Playwright browser.
 3. Creates a browser context and page.
 4. Applies the default timeout.
@@ -385,7 +398,7 @@ Alternatively, open `https://trace.playwright.dev/` and upload the ZIP trace.
 
 ## Report Archiving
 
-Before each pytest session, `ReportUtils.archive_previous_reports()` moves existing reports and Allure output into a timestamped folder prefixed with `allure-` under `reports/archive/`.
+Before each pytest session, `ReportUtils.archive_previous_reports()` moves previous reports and Allure output into a timestamped folder prefixed with `allure-` under `reports/archive/`. The latest dashboard stays in place so its run controls remain available while tests are executing.
 
 ```properties
 report_dir=reports
@@ -417,18 +430,25 @@ Both active Allure reports and archived Allure reports use the `allure-YYYY-MM-D
 A standalone dashboard summarizes the latest Allure and pytest run.
 
 ```text
-reports/dashboard/index.html
+dashboardView/dashboard/index.html
 ```
+
+The dashboard file is generated under `dashboardView/dashboard/`; its browser URL remains configured separately as `/reports/dashboard/`.
 
 It includes:
 
 - Total, passed, failed, skipped, broken, and unknown test counts
 - Test names, suites, descriptions, tags, and durations
 - Links to the latest Allure and pytest reports
-- Recent Playwright trace links
-- Recent failure screenshot links
+- Browser dropdown and a separate **Run all tests** section
+- Local Playwright Trace Viewer launch buttons
+- Recent logs, trace ZIPs, and failure screenshots
 
 `DashboardUtils.generate()` extracts test details from the latest `allure-*` results directory and pytest HTML report. The dashboard is regenerated after pytest finishes through `pytest_sessionfinish` and can also be regenerated manually.
+
+Choose Chromium, Firefox, or WebKit and select **Run all tests** to start the full pytest suite in that browser. The dashboard shows the run status and links to the pytest report, generated Allure report, and run log. If the Allure CLI is available on `PATH`, the dashboard generates the static Allure HTML report after the tests finish.
+
+Select **Open trace viewer** beside a trace to launch Playwright's local trace viewer on this computer. The dashboard server binds to a loopback address and only serves reports, traces, logs, screenshots, and its own run endpoints; do not expose it to a network.
 
 Dashboard server values are stored in `resources/dashboard.properties`:
 
@@ -438,12 +458,12 @@ dashboard_port=8000
 dashboard_url_path=/reports/dashboard/
 ```
 
-`DashboardResource.load()` validates and loads these reusable values for `dashboard_server.py`.
+`DashboardResource.load()` validates and loads these reusable values for `dashboardView.dashboard_server`.
 
 Start a local web server:
 
 ```powershell
-py -3 dashboard_server.py
+py -3 -m dashboardView.dashboard_server
 ```
 
 Open:
@@ -452,12 +472,12 @@ Open:
 http://127.0.0.1:8000/reports/dashboard/
 ```
 
-Stop the server with `Ctrl+C`. You can also open `reports/dashboard/index.html` directly, although generated links work best through the local server.
+Stop the server with `Ctrl+C`. Interactive test controls, report links, and trace viewer buttons require the local server.
 
 Generate the dashboard without starting the server:
 
 ```powershell
-py -3 -c "from utils.dashboard_utils import DashboardUtils; print(DashboardUtils.generate('reports', 'reports/dashboard'))"
+py -3 -c "from utils.dashboard_utils import DashboardUtils; print(DashboardUtils.generate('reports', 'dashboardView/dashboard'))"
 ```
 
 ## HTML and Allure Reports
