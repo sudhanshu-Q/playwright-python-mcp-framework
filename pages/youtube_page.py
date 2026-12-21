@@ -16,11 +16,17 @@ class YouTubePage(BasePage):
         self.enter_key = object_repository.enter_key
 
     def search(self, query: str) -> None:
+        from utils.logger import FrameworkLogger
+
+        FrameworkLogger.get_logger().info("Searching YouTube for %s", query)
         self.utils.fill(self.search_box, query, self.wait_visible)
         self.utils.press(self.search_box, self.enter_key, self.wait_visible)
         self.utils.wait_for_load(self.wait_until)
 
     def open_first_result(self) -> str:
+        from utils.logger import FrameworkLogger
+
+        FrameworkLogger.get_logger().info("Opening first YouTube result")
         title = self.utils.get_text(self.video_title, wait_state=self.wait_visible)
         self.utils.click(self.video_title, wait_state=self.wait_visible)
         self.utils.wait_for_url("**/watch?v=*", self.wait_until)

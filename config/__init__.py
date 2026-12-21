@@ -1,3 +1,3 @@
-from .settings import PropertiesConfig, config
+from .settings import LogConfig, PropertiesConfig, config, log_config
 
-__all__ = ["PropertiesConfig", "config"]
+__all__ = ["LogConfig", "PropertiesConfig", "config", "log_config"]

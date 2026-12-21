@@ -81,9 +81,23 @@ class TestConfig:
     supported_browsers: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class LogConfig:
+    log_dir: str
+    log_level: str
+    log_to_console: bool
+
+
 _properties = PropertiesConfig()
+_log_properties = PropertiesConfig(Path(__file__).with_name("log.properties"))
 _browser_name = _properties.get_browser_name()
 _browser_channel = _properties.get_optional("browser_channel")
+
+log_config = LogConfig(
+    log_dir=_log_properties.get_required("log_dir"),
+    log_level=_log_properties.get_required("log_level").upper(),
+    log_to_console=_log_properties.get_bool("log_to_console"),
+)
 
 config = TestConfig(
     browser_name=_browser_name,
