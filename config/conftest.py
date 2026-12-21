@@ -1,11 +1,13 @@
 from pathlib import Path
+import os
 
 import pytest
 from playwright.sync_api import sync_playwright
-from config.settings import config as framework_config
+from config.settings import config as framework_config, log_config
 from utils.common_utils import CommonUtils
 from utils.dashboard_utils import DashboardUtils
 from utils.report_utils import ReportUtils
+from utils.logger import FrameworkLogger
 
 
 ALLURE_RESULTS_DIR: Path | None = None
@@ -16,7 +18,16 @@ ALLURE_TIMESTAMP: str | None = None
 def pytest_configure(config):
     global ALLURE_RESULTS_DIR, ALLURE_REPORT_DIR, ALLURE_TIMESTAMP
 
-    ALLURE_TIMESTAMP = ReportUtils.create_timestamp()
+    FrameworkLogger.configure(
+        log_config.log_dir,
+        log_config.log_level,
+        log_config.log_to_console,
+    )
+
+    ALLURE_TIMESTAMP = os.environ.get("ALLURE_RUN_TIMESTAMP")
+    if not ALLURE_TIMESTAMP:
+        ALLURE_TIMESTAMP = ReportUtils.create_timestamp()
+        os.environ["ALLURE_RUN_TIMESTAMP"] = ALLURE_TIMESTAMP
     allure_root = Path(framework_config.report_dir) / f"allure-{ALLURE_TIMESTAMP}"
     ALLURE_RESULTS_DIR = allure_root / "results"
     ALLURE_REPORT_DIR = allure_root / "report"
@@ -28,6 +39,7 @@ def pytest_configure(config):
 
 
 def pytest_sessionstart(session):
+    FrameworkLogger.get_logger().info("Starting pytest session")
     allure_relative = f"allure-{ALLURE_TIMESTAMP}"
     ReportUtils.archive_previous_reports(
         framework_config.report_dir,
@@ -41,6 +53,7 @@ def pytest_sessionstart(session):
 
 
 def pytest_sessionfinish(session, exitstatus):
+    FrameworkLogger.get_logger().info("Finished pytest session with exit status %s", exitstatus)
     DashboardUtils.generate(
         framework_config.report_dir,
         framework_config.dashboard_dir,
@@ -48,12 +61,19 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 @pytest.fixture
-def browser_page(request):
+def browser_name(request):
+    return getattr(request, "param", framework_config.browser_name)
+
+
+@pytest.fixture
+def browser_page(request, browser_name):
+    selected_browser = browser_name
+
     with sync_playwright() as playwright:
-        browser_type = getattr(playwright, framework_config.browser_name, None)
+        browser_type = getattr(playwright, selected_browser, None)
         if browser_type is None:
             raise ValueError(
-                f"Unsupported browser_name '{framework_config.browser_name}'. "
+                f"Unsupported browser_name '{selected_browser}'. "
                 f"Use: {', '.join(framework_config.supported_browsers)}."
             )
 
@@ -61,9 +81,12 @@ def browser_page(request):
             "headless": framework_config.headless,
             "slow_mo": framework_config.slow_mo,
         }
-        if framework_config.browser_channel:
+        if selected_browser == "chromium" and framework_config.browser_channel:
             launch_options["channel"] = framework_config.browser_channel
 
+        FrameworkLogger.get_logger().info(
+            "Launching browser %s", selected_browser
+        )
         browser = browser_type.launch(**launch_options)
         context = browser.new_context()
         page = context.new_page()
@@ -77,6 +100,9 @@ def browser_page(request):
         yield page
 
         test_failed = hasattr(request.node, "rep_call") and request.node.rep_call.failed
+        FrameworkLogger.get_logger().info(
+            "Test %s failed=%s", request.node.name, test_failed
+        )
 
         if framework_config.trace_enabled:
             trace_path = Path(framework_config.trace_dir) / f"{request.node.name}.zip"

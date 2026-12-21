@@ -7,13 +7,15 @@ A Playwright and pytest framework for testing YouTube with Firefox, Chromium, Go
 ```text
 config/
   config.properties       # Framework runtime configuration
+  log.properties          # Logging runtime configuration
   settings.py             # Properties loader and TestConfig dataclass
   conftest.py             # Browser, trace, and failure fixtures
   __init__.py             # Exposes shared configuration
 
 pages/
   base_page.py            # Generic page behavior
-  youtube_page.py         # YouTube-specific page actions
+  youtube_page.py         # YouTube search and video page actions
+  youtube_subscription_page.py # YouTube Subscriptions feed page actions
   object_repository.py    # YouTube URLs, locators, queries, and page constants
   __init__.py
 
@@ -24,9 +26,13 @@ utils/
   __init__.py
 
 dashboard_server.py       # Local dashboard web server
+resources/
+  dashboard.properties    # Dashboard host, port, and URL path
+  dashboard_resource.py   # Dashboard resource loader
 
 tests/
   test_youtube_automation.py
+  test_youtube_ui_subscription.py
 
 Generated output:
   reports/pytest/         # Current pytest HTML report
@@ -35,24 +41,67 @@ Generated output:
   reports/dashboard/      # Latest-run dashboard
   screenshots/            # Failure screenshots
   traces/                 # Playwright trace ZIP files
+  logs/                   # Timestamped framework log files
 ```
 
 ## Responsibilities
 
 - `config/config.properties` contains framework settings only, such as browser, timeout, screenshot directory, and tracing.
+- `config/log.properties` contains logging settings only, such as log directory, level, and console output.
 - `config/settings.py` loads properties and provides the frozen `config` object.
 - `config/conftest.py` provides the `browser_page` fixture and captures screenshots and traces.
 - `pages/object_repository.py` contains page-specific values, including URL, search query, locators, wait states, and URL fragments.
 - `pages/base_page.py` provides common page behavior and navigation.
-- `pages/youtube_page.py` performs YouTube actions through the shared repository and utility methods.
+- `pages/youtube_page.py` performs YouTube search and video actions through the shared repository and utility methods.
+- `pages/youtube_subscription_page.py` provides the YouTube Subscriptions feed page actions.
 - `utils/common_utils.py` provides reusable navigation, locator, input, click, text, wait, JavaScript, and screenshot methods.
+- `utils/logger.py` provides centralized console and file logging.
 - `tests/` contains test scenarios only; browser setup and low-level Playwright implementation are kept outside test methods.
+
+## Logging
+
+Logging uses Python's standard `logging` module and is configured separately in `config/log.properties`:
+
+```properties
+log_dir=logs
+log_level=INFO
+log_to_console=true
+```
+
+Supported levels include `DEBUG`, `INFO`, `WARNING`, `ERROR`, and `CRITICAL`. Each pytest session creates a timestamped log file such as:
+
+```text
+logs/framework-2026-12-21_12-53-37.log
+```
+
+Use `FrameworkLogger` in custom code:
+
+```python
+from utils.logger import FrameworkLogger
+
+logger = FrameworkLogger.get_logger()
+logger.info("Starting custom operation")
+logger.debug("Locator: %s", "input[name='search_query']")
+logger.error("Operation failed")
+```
+
+Browser launches, navigation, searches, clicks, screenshots, pytest session lifecycle, and failures are logged automatically through the fixtures and common utilities.
+
+Set `log_to_console=false` to write only to files. Access parsed logging settings with `log_config`:
+
+```python
+from config.settings import log_config
+
+print(log_config.log_dir)
+print(log_config.log_level)
+```
 
 ## Requirements
 
 - Windows
 - Python 3
 - Playwright-supported browser: Firefox, Chromium, Google Chrome, or WebKit
+- pytest-xdist for parallel test execution
 
 ## Setup
 
@@ -224,6 +273,33 @@ Run one browser UI test:
 py -3 -m pytest tests/test_youtube_automation.py::test_youtube_ui_in_browser -v
 ```
 
+Run the YouTube Subscriptions test in parallel Chromium and Firefox browsers:
+
+```powershell
+py -3 -m pytest tests/test_youtube_ui_subscription.py -v -n 2
+```
+
+The test is parametrized with `browser_name=["chromium", "firefox"]`. The framework's `browser_page` fixture uses each parameter to launch the matching browser in a separate pytest-xdist worker.
+
+This generates the pytest HTML report and timestamped Allure raw results automatically:
+
+```powershell
+py -3 -m pytest tests/test_youtube_ui_subscription.py -n 2 --html=reports/pytest/reportYouTube.html --self-contained-html
+```
+
+To run the complete suite with parallel workers from `pytest.ini`, use:
+
+```powershell
+py -3 -m pytest
+```
+
+If `pytest_configure` redirects Allure output to a timestamped folder, serve the latest Allure results with:
+
+```powershell
+$latest = Get-ChildItem reports -Directory -Filter "allure-*" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+allure serve "$($latest.FullName)/results"
+```
+
 ## Package and Fixture Loading
 
 The root `conftest.py` registers the framework fixtures:
@@ -232,15 +308,16 @@ The root `conftest.py` registers the framework fixtures:
 pytest_plugins = ["config.conftest"]
 ```
 
-The `pytest_configure` and `pytest_sessionstart` hooks create a timestamped Allure output directory and archive the previous reports. The `browser_page` fixture:
+The `pytest_configure` and `pytest_sessionstart` hooks create a timestamped Allure output directory and archive the previous reports. The `browser_name` fixture selects the browser, while `browser_page` launches it:
 
-1. Creates the configured Playwright browser.
-2. Creates a browser context and page.
-3. Applies the default timeout.
-4. Starts tracing when enabled.
-5. Runs the test.
-6. Stops tracing and captures failure output.
-7. Closes the context and browser.
+1. Selects Chromium or Firefox from the parametrized browser fixture.
+2. Creates the selected Playwright browser.
+3. Creates a browser context and page.
+4. Applies the default timeout.
+5. Starts tracing when enabled.
+6. Runs the test.
+7. Stops tracing and captures failure output.
+8. Closes the context and browser.
 
 ## Screenshots
 
@@ -333,6 +410,16 @@ It includes:
 
 `DashboardUtils.generate()` extracts test details from the latest `allure-*` results directory and pytest HTML report. The dashboard is regenerated after pytest finishes through `pytest_sessionfinish` and can also be regenerated manually.
 
+Dashboard server values are stored in `resources/dashboard.properties`:
+
+```properties
+dashboard_host=127.0.0.1
+dashboard_port=8000
+dashboard_url_path=/reports/dashboard/
+```
+
+`DashboardResource.load()` validates and loads these reusable values for `dashboard_server.py`.
+
 Start a local web server:
 
 ```powershell
@@ -375,7 +462,7 @@ Run with reports:
 py -3 -m pytest tests/test_youtube_automation.py --html=reports/pytest/reportYouTube.html --self-contained-html
 ```
 
-The shorter command uses options from `pytest.ini`:
+The shorter command uses options from `pytest.ini`, including `-n 2` for parallel execution:
 
 ```powershell
 py -3 -m pytest tests/test_youtube_automation.py
