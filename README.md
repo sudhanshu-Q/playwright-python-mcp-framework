@@ -482,7 +482,7 @@ py -3 -c "from utils.dashboard_utils import DashboardUtils; print(DashboardUtils
 
 ## HTML and Allure Reports
 
-A pytest run generates all reports under `reports/`. A separate root-level `allure-results/` directory is not used. Allure output uses a date-and-time-prefixed folder for every run.
+Pytest HTML and Allure reports are generated under `reports/`; the dashboard page is generated at `dashboardView/dashboard/index.html`. A separate root-level `allure-results/` directory is not used. Allure output uses a date-and-time-prefixed folder for every run.
 
 ```text
 reports/
