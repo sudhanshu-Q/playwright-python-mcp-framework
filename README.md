@@ -215,6 +215,26 @@ search_query = object_repository.search_query
 - `wait_for_url()`
 - `evaluate()`
 - `screenshot()`
+- `screenshot_element()`
+
+The `browser_page` fixture automatically saves a full-page screenshot when a test
+fails. To capture a particular element, pass its Playwright `Locator` to
+`screenshot_element()`:
+
+```python
+from utils.common_utils import CommonUtils
+
+element = browser_page.locator("h1")
+element_screenshot = CommonUtils(browser_page).screenshot_element(
+    element,
+    "screenshots",
+    "failed-heading.png",
+)
+```
+
+The method creates the screenshot directory if needed and returns the saved file
+path. Call it for the element you want to inspect; element screenshots are not
+selected automatically from a failed assertion.
 
 `BasePage` exposes these utilities as `self.utils`:
 
