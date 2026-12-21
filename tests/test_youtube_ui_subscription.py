@@ -5,12 +5,8 @@ from pages.youtube_subscription_page import YouTubeSubscriptionPage
 
 
 @pytest.mark.ui
-@pytest.mark.parametrize(
-    "browser_name",
-    ["chromium", "firefox"],
-)
-def test_youtube_ui_subscription(browser_page, browser_name):
-    """Verify the YouTube Subscriptions page in parallel browsers."""
+def test_youtube_ui_subscription(browser_page):
+    """Verify the YouTube Subscriptions page in the selected browser."""
     subscriptions = YouTubeSubscriptionPage(
         browser_page,
         object_repository.subscriptions_url,

@@ -41,6 +41,16 @@ def pytest_configure(config):
 def pytest_sessionstart(session):
     FrameworkLogger.get_logger().info("Starting pytest session")
     allure_relative = f"allure-{ALLURE_TIMESTAMP}"
+    try:
+        preserved_dashboard = (
+            Path(framework_config.dashboard_dir)
+            .resolve()
+            .relative_to(Path(framework_config.report_dir).resolve())
+            .as_posix(),
+        )
+    except ValueError:
+        preserved_dashboard = ()
+
     ReportUtils.archive_previous_reports(
         framework_config.report_dir,
         framework_config.archive_dir,
@@ -49,6 +59,7 @@ def pytest_sessionstart(session):
             f"{allure_relative}/results",
             f"{allure_relative}/report",
         ),
+        preserved_dirs=preserved_dashboard,
     )
 
 
@@ -57,11 +68,21 @@ def pytest_sessionfinish(session, exitstatus):
     DashboardUtils.generate(
         framework_config.report_dir,
         framework_config.dashboard_dir,
+        framework_config.supported_browsers,
+        framework_config.browser_name,
     )
 
 
 @pytest.fixture
 def browser_name(request):
+    selected_browser = os.environ.get("PLAYWRIGHT_TEST_BROWSER")
+    if selected_browser:
+        if selected_browser not in framework_config.supported_browsers:
+            raise ValueError(
+                f"Unsupported PLAYWRIGHT_TEST_BROWSER '{selected_browser}'. "
+                f"Use: {', '.join(framework_config.supported_browsers)}."
+            )
+        return selected_browser
     return getattr(request, "param", framework_config.browser_name)
 
 
