@@ -61,6 +61,7 @@ Generated output:
 - `pages/youtube_subscription_page.py` provides the YouTube Subscriptions feed page actions.
 - `utils/common_utils.py` provides reusable navigation, locator, input, click, text, wait, JavaScript, and screenshot methods.
 - `utils/logger.py` provides centralized console and file logging.
+- `dashboardView/` contains the local dashboard server, generated dashboard page, and dashboard-control tests.
 - `tests/` contains test scenarios only; browser setup and low-level Playwright implementation are kept outside test methods.
 
 ## Logging
@@ -317,18 +318,10 @@ The framework's `browser_page` fixture uses the selected browser to launch the m
 This generates the pytest HTML report and timestamped Allure raw results automatically:
 
 ```powershell
-py -3 -m pytest tests/test_youtube_ui_subscription.py -n 2 --html=reports/pytest/reportYouTube.html --self-contained-html
+py -3 -m pytest tests/test_youtube_ui_subscription.py --html=reports/pytest/reportYouTube.html --self-contained-html
 ```
 
-To run the complete suite with parallel workers and generate an individual trace for every test, use:
-
-```powershell
-$env:PLAYWRIGHT_TRACE_ENABLED="true"
-$env:PLAYWRIGHT_TRACE_MODE="on"
-py -3 -m pytest
-Remove-Item Env:PLAYWRIGHT_TRACE_ENABLED
-Remove-Item Env:PLAYWRIGHT_TRACE_MODE
-```
+To run the complete suite and generate an individual trace for every test, use the PowerShell command documented in [Playwright Trace Viewer](#playwright-trace-viewer).
 
 Each test saves its trace under `traces/` using the pytest test name, for example:
 
