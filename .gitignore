@@ -20,6 +20,8 @@ reports/archive/
 # Playwright and generated test artifacts
 playwright-report/
 test-results/
+screenshots/*
+!screenshots/.gitkeep
 traces/
 logs/framework-*.log
 allure-results/
