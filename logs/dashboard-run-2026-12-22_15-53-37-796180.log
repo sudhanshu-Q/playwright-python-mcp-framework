@@ -1,0 +1,58 @@
+2026-12-22 15:53:39 | INFO | playwright_framework | Starting pytest session
+============================= test session starts =============================
+platform win32 -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kumar\AppData\Local\Python\pythoncore-3.15-64\python.exe
+cachedir: .pytest_cache
+metadata: {'Python': '3.15.2', 'Platform': 'Windows-11-10.0.26300-SP0', 'Packages': {'pytest': '9.2.0', 'pluggy': '1.7.0'}, 'Plugins': {'allure-pytest': '2.16.2', 'html': '4.2.0', 'metadata': '3.1.1', 'xdist': '3.9.0'}, 'JAVA_HOME': 'C:\\Program Files\\Java\\jdk-23'}
+rootdir: C:\frameworks\playwright-python-mcp-framework
+configfile: pytest.ini
+testpaths: tests, dashboardView
+plugins: allure-pytest-2.16.2, html-4.2.0, metadata-3.1.1, xdist-3.9.0
+created: 2/2 workers
+2026-12-22 15:53:41 | INFO | playwright_framework | Starting pytest session
+2026-12-22 15:53:42 | INFO | playwright_framework | Starting pytest session
+2 workers [11 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_youtube_automation.py::test_youtube_ui_in_browser 
+dashboardView/test_dashboard_runner.py::test_dashboard_includes_runner_and_artifact_controls 
+[gw1] [  9%] PASSED dashboardView/test_dashboard_runner.py::test_dashboard_includes_runner_and_artifact_controls 
+dashboardView/test_dashboard_runner.py::test_dashboard_runner_validates_browser_before_starting 
+[gw1] [ 18%] PASSED dashboardView/test_dashboard_runner.py::test_dashboard_runner_validates_browser_before_starting 
+dashboardView/test_dashboard_runner.py::test_browser_fixture_uses_dashboard_browser_selection 
+[gw1] [ 27%] PASSED dashboardView/test_dashboard_runner.py::test_browser_fixture_uses_dashboard_browser_selection 
+dashboardView/test_dashboard_runner.py::test_trace_mode_can_be_forced_for_dashboard_runs 
+[gw1] [ 36%] PASSED dashboardView/test_dashboard_runner.py::test_trace_mode_can_be_forced_for_dashboard_runs 
+dashboardView/test_dashboard_runner.py::test_trace_path_is_named_for_the_test_case 
+[gw1] [ 45%] PASSED dashboardView/test_dashboard_runner.py::test_trace_path_is_named_for_the_test_case 
+dashboardView/test_dashboard_runner.py::test_browser_fixture_rejects_unsupported_dashboard_browser 
+[gw1] [ 54%] PASSED dashboardView/test_dashboard_runner.py::test_browser_fixture_rejects_unsupported_dashboard_browser 
+dashboardView/test_dashboard_runner.py::test_report_archiving_preserves_the_active_dashboard 
+[gw1] [ 63%] PASSED dashboardView/test_dashboard_runner.py::test_report_archiving_preserves_the_active_dashboard 
+dashboardView/test_dashboard_runner.py::test_dashboard_runner_starts_full_suite_with_browser_override 
+[gw1] [ 72%] PASSED dashboardView/test_dashboard_runner.py::test_dashboard_runner_starts_full_suite_with_browser_override 
+dashboardView/test_dashboard_runner.py::test_trace_viewer_only_accepts_existing_trace_in_trace_directory 
+[gw1] [ 81%] PASSED dashboardView/test_dashboard_runner.py::test_trace_viewer_only_accepts_existing_trace_in_trace_directory 2026-12-22 15:53:42 | INFO | playwright_framework | Finished pytest session with exit status 0
+2026-12-22 15:53:42 | INFO | playwright_framework | Launching browser firefox
+2026-12-22 15:53:46 | INFO | playwright_framework | Navigating to https://www.youtube.com with wait state domcontentloaded
+2026-12-22 15:53:52 | INFO | playwright_framework | Searching YouTube for Playwright Python
+2026-12-22 15:53:52 | INFO | playwright_framework | Filling locator input[name='search_query']
+2026-12-22 15:53:56 | INFO | playwright_framework | Opening first YouTube result
+2026-12-22 15:54:00 | INFO | playwright_framework | Clicking locator ytd-video-renderer a#video-title, ytd-rich-item-renderer a#video-title
+
+[gw0] [ 90%] PASSED tests/test_youtube_automation.py::test_youtube_ui_in_browser 2026-12-22 15:54:04 | INFO | playwright_framework | Test test_youtube_ui_in_browser failed=False
+2026-12-22 15:54:05 | INFO | playwright_framework | Trace saved for test test_youtube_ui_in_browser to traces\test_youtube_ui_in_browser.zip
+
+tests/test_youtube_ui_subscription.py::test_youtube_ui_subscription 2026-12-22 15:54:11 | INFO | playwright_framework | Launching browser firefox
+2026-12-22 15:54:16 | INFO | playwright_framework | Opening YouTube Subscriptions page: https://www.youtube.com/feed/subscriptions
+2026-12-22 15:54:16 | INFO | playwright_framework | Navigating to https://www.youtube.com/feed/subscriptions with wait state domcontentloaded
+
+[gw0] [100%] PASSED tests/test_youtube_ui_subscription.py::test_youtube_ui_subscription 2026-12-22 15:54:23 | INFO | playwright_framework | Test test_youtube_ui_subscription failed=False
+2026-12-22 15:54:23 | INFO | playwright_framework | Trace saved for test test_youtube_ui_subscription to traces\test_youtube_ui_subscription.zip
+2026-12-22 15:54:25 | INFO | playwright_framework | Finished pytest session with exit status 0
+2026-12-22 15:54:25 | INFO | playwright_framework | Finished pytest session with exit status 0
+
+
+- Generated html report: file:///C:/frameworks/playwright-python-mcp-framework/reports/pytest/reportYouTube.html -
+============================= 11 passed in 45.72s =============================
+Report successfully generated to C:\frameworks\playwright-python-mcp-framework\reports\allure-2026-12-22_15-53-37-796180\report
