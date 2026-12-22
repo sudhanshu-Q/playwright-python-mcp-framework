@@ -380,7 +380,9 @@ The `pytest_configure` and `pytest_sessionstart` hooks create a timestamped Allu
 
 ## Screenshots
 
-Failed tests automatically create full-page screenshots in the configured `screenshot_dir`.
+The pytest failure listener automatically attaches the failure error and, for UI tests, a full-page screenshot to pytest HTML and Allure reports. API and other non-browser failures receive the error text even when no screenshot is available.
+
+Failed UI tests automatically create full-page screenshots in the configured `screenshot_dir`.
 
 ```properties
 screenshot_dir=screenshots
@@ -391,6 +393,15 @@ Example output:
 ```text
 screenshots/test_youtube_ui_in_browser.png
 ```
+
+The listener attaches these artifacts by test name:
+
+- pytest HTML: `Failure Error` and `Failure Screenshot` extras under the failed test
+- Allure: `Failure Error` text and `Failure Screenshot` PNG attachments under the failed test
+- Screenshots: full-page PNG files in `screenshots/<test-name>.png`
+- Logs: framework and pytest output remain available under `logs/`
+
+Open the pytest report at `reports/pytest/reportYouTube.html`. Open the latest static Allure report from `reports/allure-<date-time>/report/index.html`, or serve the latest raw results with `allure serve "reports/allure-<date-time>/results"`.
 
 ## Playwright Trace Viewer
 
