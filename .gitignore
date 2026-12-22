@@ -20,7 +20,6 @@ reports/archive/
 # Playwright and generated test artifacts
 playwright-report/
 test-results/
-screenshots/
 traces/
 logs/framework-*.log
 allure-results/
