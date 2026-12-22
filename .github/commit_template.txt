@@ -1,0 +1,6 @@
+# <type>(<scope>): <imperative summary>
+#
+# Describe why this change is needed and what it changes.
+# Mention tests or checks run and link related issues when applicable.
+#
+# Types: feat, fix, docs, test, refactor, chore
