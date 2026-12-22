@@ -32,6 +32,13 @@ dashboardView/
   test_dashboard_runner.py # Dashboard controls tests
   dashboard/              # Generated dashboard page
 
+api/
+  conftest.py             # Playwright API request fixture
+  config/                 # API URL and timeout settings
+  client/                 # Reusable API client
+  data/                   # Request payload and test data
+  tests/                  # API test cases
+
 resources/
   dashboard.properties    # Dashboard host, port, and URL path
   dashboard_resource.py   # Dashboard resource loader
@@ -61,6 +68,7 @@ Generated output:
 - `pages/youtube_subscription_page.py` provides the YouTube Subscriptions feed page actions.
 - `utils/common_utils.py` provides reusable navigation, locator, input, click, text, wait, JavaScript, and screenshot methods.
 - `utils/logger.py` provides centralized console and file logging.
+- `api/` contains Playwright API fixtures, reusable API client methods, test data, configuration, and API test cases.
 - `dashboardView/` contains the local dashboard server, generated dashboard page, and dashboard-control tests.
 - `tests/` contains test scenarios only; browser setup and low-level Playwright implementation are kept outside test methods.
 
@@ -287,7 +295,13 @@ Run the complete suite:
 py -3 -m pytest
 ```
 
-Pytest discovers application tests in `tests/` and dashboard-control tests in `dashboardView/`.
+Pytest discovers UI tests in `tests/`, API tests in `api/tests/`, and dashboard-control tests in `dashboardView/`.
+
+Run only API tests:
+
+```powershell
+py -3 -m pytest api/tests -v -m api
+```
 
 Run only the dashboard-control tests:
 
