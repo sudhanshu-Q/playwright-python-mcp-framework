@@ -1,9 +1,11 @@
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
+from config import conftest as framework_conftest
 from config.conftest import (
     browser_name as browser_name_fixture,
     get_trace_mode,
@@ -49,6 +51,32 @@ def test_browser_fixture_uses_dashboard_browser_selection(monkeypatch):
     monkeypatch.setenv("PLAYWRIGHT_TEST_BROWSER", "firefox")
 
     assert browser_name_fixture.__wrapped__(request) == "firefox"
+
+
+def test_failure_listener_attaches_error_to_all_reports(monkeypatch):
+    attachments = []
+    monkeypatch.setattr(
+        framework_conftest.allure,
+        "attach",
+        lambda *args, **kwargs: attachments.append((args, kwargs)),
+    )
+    report = SimpleNamespace(
+        failed=True,
+        when="call",
+        longrepr="AssertionError: API request failed",
+        extra=[],
+    )
+    item = SimpleNamespace(name="test_api_failure", funcargs={})
+
+    framework_conftest._attach_report_extras(
+        item,
+        report,
+        SimpleNamespace(excinfo=None),
+    )
+
+    assert attachments
+    assert "API request failed" in attachments[0][0][0]
+    assert any(extra.get("name") == "Failure Error" for extra in report.extra)
 
 
 def test_trace_mode_can_be_forced_for_dashboard_runs(monkeypatch):

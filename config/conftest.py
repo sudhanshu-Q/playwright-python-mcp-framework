@@ -1,7 +1,9 @@
 from pathlib import Path
 import os
 
+import allure
 import pytest
+from pytest_html import extras
 from playwright.sync_api import sync_playwright
 from config.settings import config as framework_config, log_config
 from utils.common_utils import CommonUtils
@@ -159,14 +161,61 @@ def browser_page(request, browser_name):
             else:
                 context.tracing.stop()
 
-        if test_failed:
-            CommonUtils(page).screenshot(
-                framework_config.screenshot_dir,
-                f"{request.node.name}.png",
-            )
-
         context.close()
         browser.close()
+
+
+def _get_failure_error(report, call) -> str:
+    if getattr(report, "longrepr", None):
+        return str(report.longrepr)
+    if getattr(call, "excinfo", None):
+        return str(call.excinfo.getrepr())
+    return f"Test failed during {report.when}"
+
+
+def _attach_report_extras(item, report, call) -> None:
+    if not report.failed:
+        return
+
+    error_text = _get_failure_error(report, call)
+    html_extras: list = []
+
+    screenshot_path = getattr(item, "_failure_screenshot_path", None)
+    if report.when == "call" and screenshot_path is None:
+        page = getattr(item, "funcargs", {}).get("browser_page")
+        if page is not None:
+            try:
+                screenshot_path = CommonUtils(page).screenshot(
+                    framework_config.screenshot_dir,
+                    f"{item.name}.png",
+                )
+                setattr(item, "_failure_screenshot_path", screenshot_path)
+                FrameworkLogger.get_logger().info(
+                    "Failure screenshot saved for %s", screenshot_path
+                )
+            except Exception as error:
+                error_text = f"{error_text}\n\nScreenshot capture failed: {error}"
+
+    html_extras.append(extras.text(error_text, name="Failure Error"))
+
+    allure.attach(
+        error_text,
+        name="Failure Error",
+        attachment_type=allure.attachment_type.TEXT,
+    )
+
+    if screenshot_path:
+        html_extras.append(
+            extras.image(screenshot_path, name="Failure Screenshot")
+        )
+        allure.attach.file(
+            screenshot_path,
+            name="Failure Screenshot",
+            attachment_type=allure.attachment_type.PNG,
+        )
+
+    existing_extras = getattr(report, "extra", [])
+    report.extra = existing_extras + html_extras
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -174,3 +223,4 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
     setattr(item, f"rep_{report.when}", report)
+    _attach_report_extras(item, report, call)

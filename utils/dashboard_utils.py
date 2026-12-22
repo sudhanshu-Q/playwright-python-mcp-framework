@@ -103,15 +103,11 @@ class DashboardUtils:
             status_text = html.escape(status.upper())
 
             rows.append(
-                f"""
-                <tr>
-                  <td><span class="status {status}">{status_text}</span></td>
-                  <td><strong>{name}</strong><div class="muted">{full_name}</div></td>
-                  <td>{description}</td>
-                  <td>{html.escape(str(labels.get('tag', '-')))}</td>
-                  <td>{duration}</td>
-                </tr>
-                """
+                f'<tr><td><span class="status {status}">{status_text}</span></td>'
+                f'<td><strong>{name}</strong><div class="muted">{full_name}</div></td>'
+                f'<td>{description}</td>'
+                f'<td>{html.escape(str(labels.get("tag", "-")))}</td>'
+                f'<td>{duration}</td></tr>'
             )
 
         total = len(test_results)
