@@ -32,6 +32,13 @@ dashboardView/
   test_dashboard_runner.py # Dashboard controls tests
   dashboard/              # Generated dashboard page
 
+api/
+  conftest.py             # Playwright API request fixture
+  config/                 # API URL and timeout settings
+  client/                 # Reusable API client
+  data/                   # Request payload and test data
+  tests/                  # API test cases
+
 resources/
   dashboard.properties    # Dashboard host, port, and URL path
   dashboard_resource.py   # Dashboard resource loader
@@ -61,6 +68,8 @@ Generated output:
 - `pages/youtube_subscription_page.py` provides the YouTube Subscriptions feed page actions.
 - `utils/common_utils.py` provides reusable navigation, locator, input, click, text, wait, JavaScript, and screenshot methods.
 - `utils/logger.py` provides centralized console and file logging.
+- `api/` contains Playwright API fixtures, reusable API client methods, test data, configuration, and API test cases.
+- `dashboardView/` contains the local dashboard server, generated dashboard page, and dashboard-control tests.
 - `tests/` contains test scenarios only; browser setup and low-level Playwright implementation are kept outside test methods.
 
 ## Logging
@@ -227,14 +236,22 @@ fails. To capture a particular element, pass its Playwright `Locator` to
 `screenshot_element()`:
 
 ```python
+import pytest
+
 from utils.common_utils import CommonUtils
 
-element = browser_page.locator("h1")
-element_screenshot = CommonUtils(browser_page).screenshot_element(
-    element,
-    "screenshots",
-    "failed-heading.png",
-)
+
+@pytest.mark.ui
+def test_example(browser_page):
+    element = browser_page.locator("h1")
+    element.wait_for(state="visible")
+
+    element_screenshot = CommonUtils(browser_page).screenshot_element(
+        element,
+        "screenshots",
+        "failed-heading.png",
+    )
+    assert element_screenshot
 ```
 
 The method creates the screenshot directory if needed and returns the saved file
@@ -286,7 +303,13 @@ Run the complete suite:
 py -3 -m pytest
 ```
 
-Pytest discovers application tests in `tests/` and dashboard-control tests in `dashboardView/`.
+Pytest discovers UI tests in `tests/`, API tests in `api/tests/`, and dashboard-control tests in `dashboardView/`.
+
+Run only API tests:
+
+```powershell
+py -3 -m pytest api/tests -v -m api
+```
 
 Run only the dashboard-control tests:
 
@@ -317,13 +340,16 @@ The framework's `browser_page` fixture uses the selected browser to launch the m
 This generates the pytest HTML report and timestamped Allure raw results automatically:
 
 ```powershell
-py -3 -m pytest tests/test_youtube_ui_subscription.py -n 2 --html=reports/pytest/reportYouTube.html --self-contained-html
+py -3 -m pytest tests/test_youtube_ui_subscription.py --html=reports/pytest/reportYouTube.html --self-contained-html
 ```
 
-To run the complete suite with parallel workers from `pytest.ini`, use:
+To run the complete suite and generate an individual trace for every test, use the PowerShell command documented in [Playwright Trace Viewer](#playwright-trace-viewer).
 
-```powershell
-py -3 -m pytest
+Each test saves its trace under `traces/` using the pytest test name, for example:
+
+```text
+traces/test_youtube_ui_in_browser.zip
+traces/test_youtube_ui_subscription.zip
 ```
 
 If `pytest_configure` redirects Allure output to a timestamped folder, serve the latest Allure results with:
@@ -388,6 +414,18 @@ The fixture records screenshots, snapshots, and source code. Run a test:
 py -3 -m pytest tests/test_youtube_automation.py -v
 ```
 
+To run the full suite and save one trace per test name:
+
+```powershell
+$env:PLAYWRIGHT_TRACE_ENABLED="true"
+$env:PLAYWRIGHT_TRACE_MODE="on"
+py -3 -m pytest
+Remove-Item Env:PLAYWRIGHT_TRACE_ENABLED
+Remove-Item Env:PLAYWRIGHT_TRACE_MODE
+```
+
+Dashboard **Run all tests** automatically uses the same per-test trace behavior. Trace names are derived from `request.node.name`, such as `traces/test_youtube_ui_in_browser.zip`.
+
 Open the generated trace:
 
 ```powershell
@@ -446,7 +484,7 @@ It includes:
 
 `DashboardUtils.generate()` extracts test details from the latest `allure-*` results directory and pytest HTML report. The dashboard is regenerated after pytest finishes through `pytest_sessionfinish` and can also be regenerated manually.
 
-Choose Chromium, Firefox, or WebKit and select **Run all tests** to start the full pytest suite in that browser. The dashboard shows the run status and links to the pytest report, generated Allure report, and run log. If the Allure CLI is available on `PATH`, the dashboard generates the static Allure HTML report after the tests finish.
+Choose Chromium, Firefox, or WebKit and select **Run all tests** to start the full pytest suite in that browser. Dashboard runs automatically enable tracing and save one ZIP trace per test name under `traces/`. The dashboard shows the run status and links to the pytest report, generated Allure report, run log, and trace viewer. If the Allure CLI is available on `PATH`, the dashboard generates the static Allure HTML report after the tests finish.
 
 Select **Open trace viewer** beside a trace to launch Playwright's local trace viewer on this computer. The dashboard server binds to a loopback address and only serves reports, traces, logs, screenshots, and its own run endpoints; do not expose it to a network.
 
@@ -482,7 +520,7 @@ py -3 -c "from utils.dashboard_utils import DashboardUtils; print(DashboardUtils
 
 ## HTML and Allure Reports
 
-A pytest run generates all reports under `reports/`. A separate root-level `allure-results/` directory is not used. Allure output uses a date-and-time-prefixed folder for every run.
+Pytest HTML and Allure reports are generated under `reports/`; the dashboard page is generated at `dashboardView/dashboard/index.html`. A separate root-level `allure-results/` directory is not used. Allure output uses a date-and-time-prefixed folder for every run.
 
 ```text
 reports/

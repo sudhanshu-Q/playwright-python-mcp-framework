@@ -15,6 +15,22 @@ ALLURE_REPORT_DIR: Path | None = None
 ALLURE_TIMESTAMP: str | None = None
 
 
+def get_trace_mode() -> str:
+    """Resolve the trace mode from an environment override or framework config."""
+    trace_mode = os.environ.get("PLAYWRIGHT_TRACE_MODE")
+    trace_mode = (trace_mode or framework_config.trace_mode).lower()
+    if trace_mode not in {"on", "retain-on-failure"}:
+        raise ValueError("trace_mode must be 'on' or 'retain-on-failure'")
+    return trace_mode
+
+
+def get_trace_path(test_name: str) -> Path:
+    """Build the individual trace path for a pytest test name."""
+    trace_dir = Path(framework_config.trace_dir)
+    trace_dir.mkdir(parents=True, exist_ok=True)
+    return trace_dir / f"{test_name}.zip"
+
+
 def pytest_configure(config):
     global ALLURE_RESULTS_DIR, ALLURE_REPORT_DIR, ALLURE_TIMESTAMP
 
@@ -113,9 +129,15 @@ def browser_page(request, browser_name):
         page = context.new_page()
         page.set_default_timeout(framework_config.default_timeout_ms)
 
-        if framework_config.trace_enabled:
-            if framework_config.trace_mode not in {"on", "retain-on-failure"}:
-                raise ValueError("trace_mode must be 'on' or 'retain-on-failure'")
+        trace_enabled = os.environ.get("PLAYWRIGHT_TRACE_ENABLED")
+        trace_enabled = (
+            trace_enabled.lower() == "true"
+            if trace_enabled is not None
+            else framework_config.trace_enabled
+        )
+        trace_mode = get_trace_mode() if trace_enabled else framework_config.trace_mode
+
+        if trace_enabled:
             context.tracing.start(screenshots=True, snapshots=True, sources=True)
 
         yield page
@@ -125,11 +147,15 @@ def browser_page(request, browser_name):
             "Test %s failed=%s", request.node.name, test_failed
         )
 
-        if framework_config.trace_enabled:
-            trace_path = Path(framework_config.trace_dir) / f"{request.node.name}.zip"
-            if framework_config.trace_mode == "on" or test_failed:
-                trace_path.parent.mkdir(parents=True, exist_ok=True)
+        if trace_enabled:
+            trace_path = get_trace_path(request.node.name)
+            if trace_mode == "on" or test_failed:
                 context.tracing.stop(path=str(trace_path))
+                FrameworkLogger.get_logger().info(
+                    "Trace saved for test %s to %s",
+                    request.node.name,
+                    trace_path,
+                )
             else:
                 context.tracing.stop()
 
