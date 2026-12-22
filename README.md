@@ -227,14 +227,22 @@ fails. To capture a particular element, pass its Playwright `Locator` to
 `screenshot_element()`:
 
 ```python
+import pytest
+
 from utils.common_utils import CommonUtils
 
-element = browser_page.locator("h1")
-element_screenshot = CommonUtils(browser_page).screenshot_element(
-    element,
-    "screenshots",
-    "failed-heading.png",
-)
+
+@pytest.mark.ui
+def test_example(browser_page):
+    element = browser_page.locator("h1")
+    element.wait_for(state="visible")
+
+    element_screenshot = CommonUtils(browser_page).screenshot_element(
+        element,
+        "screenshots",
+        "failed-heading.png",
+    )
+    assert element_screenshot
 ```
 
 The method creates the screenshot directory if needed and returns the saved file
