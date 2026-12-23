@@ -306,6 +306,68 @@ py -3 -m pytest
 
 Pytest discovers UI tests in `tests/`, API tests in `api/tests/`, and dashboard-control tests in `dashboardView/`.
 
+### Smoke, Sanity, and Regression Suites
+
+Tests can belong to multiple suites by combining pytest markers:
+
+```python
+@pytest.mark.smoke
+@pytest.mark.ui
+def test_critical_ui_flow(browser_page):
+    ...
+
+@pytest.mark.sanity
+@pytest.mark.api
+def test_critical_api(api_client):
+    ...
+
+@pytest.mark.regression
+@pytest.mark.ui
+def test_full_ui_flow(browser_page):
+    ...
+```
+
+The suite markers are registered in `pytest.ini`:
+
+```ini
+[pytest]
+markers =
+    smoke: Fast smoke tests
+    sanity: High-priority sanity tests
+    regression: Complete regression tests
+    ui: Browser UI tests
+    api: API tests
+```
+
+Run a suite by marker:
+
+```powershell
+py -3 -m pytest -m smoke
+py -3 -m pytest -m sanity
+py -3 -m pytest -m regression
+```
+
+Combine suites or exclude a suite with pytest expressions:
+
+```powershell
+py -3 -m pytest -m "smoke or sanity"
+py -3 -m pytest -m "api and regression"
+py -3 -m pytest -m "not regression"
+```
+
+Run a suite with reports and Allure results:
+
+```powershell
+py -3 -m pytest -m smoke --html=reports/pytest/reportYouTube.html --self-contained-html
+```
+
+Suite marker assignments:
+
+- `test_get_post`: smoke, sanity, and regression API coverage
+- `test_create_post`: sanity API coverage
+- `test_youtube_ui_in_browser`: smoke, sanity, and regression UI coverage
+- `test_youtube_ui_subscription`: sanity UI coverage
+
 Run only API tests:
 
 ```powershell

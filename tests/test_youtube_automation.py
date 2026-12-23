@@ -3,7 +3,9 @@ import pytest
 from pages.object_repository import object_repository
 from pages.youtube_page import YouTubePage
 
-
+@pytest.mark.sanity
+@pytest.mark.smoke
+@pytest.mark.regression
 @pytest.mark.ui
 def test_youtube_ui_in_browser(browser_page):
     """Search YouTube and open the first video in the configured browser."""
