@@ -219,6 +219,17 @@ def _attach_report_extras(item, report, call) -> None:
 
 
 @pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_setup(item):
+    FrameworkLogger.configure(
+        log_config.log_dir,
+        log_config.log_level,
+        log_config.log_to_console,
+        test_name=item.name,
+    )
+    yield
+
+
+@pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
