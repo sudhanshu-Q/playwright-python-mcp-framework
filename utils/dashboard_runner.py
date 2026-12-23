@@ -1,4 +1,6 @@
+import ast
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +33,7 @@ class DashboardRunner:
         self._state: dict[str, Any] = {
             "status": "idle",
             "browser": None,
+            "test_id": None,
             "exit_code": None,
             "log_url": None,
             "pytest_url": "/reports/pytest/reportYouTube.html",
@@ -38,19 +41,29 @@ class DashboardRunner:
             "allure_status": None,
         }
 
-    def start(self, browser: str) -> dict[str, Any]:
+    def start(self, browser: str, test_id: str | None = None) -> dict[str, Any]:
         if browser not in self.supported_browsers:
             raise ValueError(
                 f"Unsupported browser '{browser}'. "
                 f"Choose one of: {', '.join(self.supported_browsers)}."
             )
+        if test_id:
+            allowed_test_ids = {item["node_id"] for item in self.get_test_items()}
+            if test_id not in allowed_test_ids:
+                raise ValueError("Unknown or invalid test node ID.")
 
         with self._lock:
             if self._state["status"] == "running":
                 raise RuntimeError("A test run is already in progress.")
 
             run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")
-            log_name = f"dashboard-run-{run_id}.log"
+            if test_id:
+                safe_test_name = re.sub(
+                    r"[^A-Za-z0-9_.-]+", "-", test_id
+                ).strip("-.") or "test"
+                log_name = f"dashboard-run-{safe_test_name}-{run_id}.log"
+            else:
+                log_name = f"dashboard-run-all-{run_id}.log"
             log_path = self.log_root / log_name
             allure_name = f"allure-{run_id}"
             environment = os.environ.copy()
@@ -63,9 +76,15 @@ class DashboardRunner:
 
             self.log_root.mkdir(parents=True, exist_ok=True)
             log_stream = log_path.open("w", encoding="utf-8")
+            command = [sys.executable, "-m", "pytest"]
+            if test_id:
+                command.append(test_id)
+            else:
+                command.extend(["tests", "api/tests"])
+
             try:
                 process = subprocess.Popen(
-                    [sys.executable, "-m", "pytest"],
+                    command,
                     cwd=self.project_root,
                     env=environment,
                     stdout=log_stream,
@@ -80,6 +99,7 @@ class DashboardRunner:
                 "run_id": run_id,
                 "status": "running",
                 "browser": browser,
+                "test_id": test_id,
                 "exit_code": None,
                 "log_url": f"/logs/{log_name}",
                 "pytest_url": "/reports/pytest/reportYouTube.html",
@@ -93,6 +113,28 @@ class DashboardRunner:
                 daemon=True,
             ).start()
             return dict(self._state)
+
+    def get_test_items(self) -> list[dict[str, str]]:
+        items: list[dict[str, str]] = []
+        for relative_dir in ("tests", "api/tests"):
+            test_root = self.project_root / relative_dir
+            if not test_root.is_dir():
+                continue
+            suite = "API" if relative_dir == "api/tests" else "UI"
+            for test_file in sorted(test_root.glob("test*.py")):
+                try:
+                    tree = ast.parse(test_file.read_text(encoding="utf-8"))
+                except (OSError, SyntaxError):
+                    continue
+                for node in ast.walk(tree):
+                    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        continue
+                    if not node.name.startswith("test_"):
+                        continue
+                    relative_file = test_file.relative_to(self.project_root).as_posix()
+                    node_id = f"{relative_file}::{node.name}"
+                    items.append({"node_id": node_id, "name": node.name, "suite": suite})
+        return items
 
     def status(self) -> dict[str, Any]:
         with self._lock:

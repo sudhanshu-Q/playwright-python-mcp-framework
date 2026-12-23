@@ -491,12 +491,14 @@ It includes:
 - Test names, suites, descriptions, tags, and durations
 - Links to the latest Allure and pytest reports
 - Browser dropdown and a separate **Run all tests** section
+- A discoverable UI/API test inventory with an individual **Run test** button per testcase
+- Per-test pytest and Allure report links, trace viewer actions, logs, and failure screenshots
 - Local Playwright Trace Viewer launch buttons
 - Recent logs, trace ZIPs, and failure screenshots
 
 `DashboardUtils.generate()` extracts test details from the latest `allure-*` results directory and pytest HTML report. The dashboard is regenerated after pytest finishes through `pytest_sessionfinish` and can also be regenerated manually.
 
-Choose Chromium, Firefox, or WebKit and select **Run all tests** to start the full pytest suite in that browser. Dashboard runs automatically enable tracing and save one ZIP trace per test name under `traces/`. The dashboard shows the run status and links to the pytest report, generated Allure report, run log, and trace viewer. If the Allure CLI is available on `PATH`, the dashboard generates the static Allure HTML report after the tests finish.
+Choose Chromium, Firefox, or WebKit and select **Run all tests** to run all UI tests under `tests/` and API tests under `api/tests/`. Use **Run test** beside any inventory entry to run only that pytest node ID. Dashboard runs automatically enable tracing and save one ZIP trace per test name under `traces/`. The dashboard shows the run status and links to the pytest report, generated Allure report, run log, trace viewer, and failure screenshot. If the Allure CLI is available on `PATH`, the dashboard generates the static Allure HTML report after the tests finish.
 
 Select **Open trace viewer** beside a trace to launch Playwright's local trace viewer on this computer. The dashboard server binds to a loopback address and only serves reports, traces, logs, screenshots, and its own run endpoints; do not expose it to a network.
 

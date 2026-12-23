@@ -25,6 +25,10 @@
     button { color:#fff; background:#2563eb; border:0; cursor:pointer; }
     button:disabled { opacity:.55; cursor:wait; }
     .secondary-button { background:#334155; margin:4px 6px; }
+    .run-test-button { background:#059669; white-space:nowrap; }
+    .suite { border-radius:999px; padding:4px 8px; font-size:11px; font-weight:700; }
+    .suite.ui { background:rgba(59,130,246,.18); color:#93c5fd; }
+    .suite.api { background:rgba(168,85,247,.18); color:#d8b4fe; }
     .run-status { min-height:20px; }
     .artifact-item { display:flex; align-items:center; flex-wrap:wrap; }
     a { color:#93c5fd; text-decoration:none; }
@@ -48,7 +52,7 @@
   <div class="toolbar">
     <div>
       <h1>Latest Test Report</h1>
-      <div class="muted">Allure run: allure-2026-12-23_16-09-32-622632 · Generated: 2026-12-23 16:10:10</div>
+      <div class="muted">Allure run: allure-2026-12-23_16-38-05-798202 · Generated: 2026-12-23 16:38:53</div>
     </div>
   </div>
 
@@ -57,17 +61,23 @@
     <p class="muted">Run the complete pytest suite in the selected browser.</p>
     <div class="run-controls">
       <label for="browser-select">Browser</label>
-      <select id="browser-select"><option value="chromium" selected>Chromium</option><option value="firefox">Firefox</option><option value="webkit">Webkit</option></select>
+      <select id="browser-select"><option value="chromium">Chromium</option><option value="firefox" selected>Firefox</option><option value="webkit">Webkit</option></select>
       <button id="run-tests-button" type="button">Run all tests</button>
     </div>
     <p id="run-status" class="run-status muted" role="status">No dashboard test run started.</p>
     <div id="run-artifacts" class="report-links"></div>
   </section>
 
+  <h2>Available UI and API tests</h2>
+  <table>
+    <thead><tr><th>Suite</th><th>Test</th><th>Action</th></tr></thead>
+    <tbody><tr><td><span class="suite ui">UI</span></td><td><strong>test_youtube_ui_in_browser</strong><div class="muted">tests/test_youtube_automation.py::test_youtube_ui_in_browser</div></td><td><button class="run-test-button" type="button" data-test-id="tests/test_youtube_automation.py::test_youtube_ui_in_browser">Run test</button></td></tr><tr><td><span class="suite ui">UI</span></td><td><strong>test_youtube_ui_subscription</strong><div class="muted">tests/test_youtube_ui_subscription.py::test_youtube_ui_subscription</div></td><td><button class="run-test-button" type="button" data-test-id="tests/test_youtube_ui_subscription.py::test_youtube_ui_subscription">Run test</button></td></tr><tr><td><span class="suite api">API</span></td><td><strong>test_get_post</strong><div class="muted">api/tests/test_posts_api.py::test_get_post</div></td><td><button class="run-test-button" type="button" data-test-id="api/tests/test_posts_api.py::test_get_post">Run test</button></td></tr><tr><td><span class="suite api">API</span></td><td><strong>test_create_post</strong><div class="muted">api/tests/test_posts_api.py::test_create_post</div></td><td><button class="run-test-button" type="button" data-test-id="api/tests/test_posts_api.py::test_create_post">Run test</button></td></tr></tbody>
+  </table>
+
   <div class="cards">
-    <div class="card"><strong>15</strong><span>Total</span></div>
-    <div class="card"><strong>14</strong><span>Passed</span></div>
-    <div class="card"><strong>1</strong><span>Failed</span></div>
+    <div class="card"><strong>1</strong><span>Total</span></div>
+    <div class="card"><strong>1</strong><span>Passed</span></div>
+    <div class="card"><strong>0</strong><span>Failed</span></div>
     <div class="card"><strong>0</strong><span>Skipped</span></div>
     <div class="card"><strong>0</strong><span>Broken</span></div>
     <div class="card"><strong>0</strong><span>Unknown</span></div>
@@ -75,22 +85,22 @@
 
   <h2>Report Sources</h2>
   <div class="report-links">
-    <a href="../allure-2026-12-23_16-09-32-622632/report/index.html" target="_blank">Open Allure report</a>
+    <a href="../allure-2026-12-23_16-38-05-798202/report/index.html" target="_blank">Open Allure report</a>
     <a href="../pytest/reportYouTube.html" target="_blank">Open pytest report</a>
   </div>
-  <p class="muted">pytest: Available — 1 Failed,</p>
+  <p class="muted">pytest: Available — 0 Failed,</p>
 
   <h2>Latest Test Details</h2>
   <table>
     <thead><tr><th>Status</th><th>Test</th><th>Description</th><th>Tag</th><th>Duration</th></tr></thead>
-    <tbody><tr><td><span class="status passed">PASSED</span></td><td><strong>test_dashboard_runner_starts_full_suite_with_browser_override</strong><div class="muted">dashboardView.test_dashboard_runner#test_dashboard_runner_starts_full_suite_with_browser_override</div></td><td>-</td><td>-</td><td>0.04s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_report_archiving_preserves_the_active_dashboard</strong><div class="muted">dashboardView.test_dashboard_runner#test_report_archiving_preserves_the_active_dashboard</div></td><td>-</td><td>-</td><td>0.05s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_trace_viewer_only_accepts_existing_trace_in_trace_directory</strong><div class="muted">dashboardView.test_dashboard_runner#test_trace_viewer_only_accepts_existing_trace_in_trace_directory</div></td><td>-</td><td>-</td><td>0.01s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_browser_fixture_uses_dashboard_browser_selection</strong><div class="muted">dashboardView.test_dashboard_runner#test_browser_fixture_uses_dashboard_browser_selection</div></td><td>-</td><td>-</td><td>0.00s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_failure_listener_attaches_error_to_all_reports</strong><div class="muted">dashboardView.test_dashboard_runner#test_failure_listener_attaches_error_to_all_reports</div></td><td>-</td><td>-</td><td>0.00s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_logger_names_file_after_test_case</strong><div class="muted">dashboardView.test_dashboard_runner#test_logger_names_file_after_test_case</div></td><td>-</td><td>-</td><td>0.01s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_dashboard_runner_validates_browser_before_starting</strong><div class="muted">dashboardView.test_dashboard_runner#test_dashboard_runner_validates_browser_before_starting</div></td><td>-</td><td>-</td><td>0.01s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_trace_mode_can_be_forced_for_dashboard_runs</strong><div class="muted">dashboardView.test_dashboard_runner#test_trace_mode_can_be_forced_for_dashboard_runs</div></td><td>-</td><td>-</td><td>0.00s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_dashboard_includes_runner_and_artifact_controls</strong><div class="muted">dashboardView.test_dashboard_runner#test_dashboard_includes_runner_and_artifact_controls</div></td><td>-</td><td>-</td><td>0.12s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_browser_fixture_rejects_unsupported_dashboard_browser</strong><div class="muted">dashboardView.test_dashboard_runner#test_browser_fixture_rejects_unsupported_dashboard_browser</div></td><td>-</td><td>-</td><td>0.00s</td></tr><tr><td><span class="status failed">FAILED</span></td><td><strong>test_youtube_ui_subscription</strong><div class="muted">tests.test_youtube_ui_subscription#test_youtube_ui_subscription</div></td><td>Verify the YouTube Subscriptions page in the selected browser.</td><td>ui</td><td>2.80s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_youtube_ui_in_browser</strong><div class="muted">tests.test_youtube_automation#test_youtube_ui_in_browser</div></td><td>Search YouTube and open the first video in the configured browser.</td><td>ui</td><td>11.38s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_get_post</strong><div class="muted">api.tests.test_posts_api#test_get_post</div></td><td>-</td><td>api</td><td>0.25s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_trace_path_is_named_for_the_test_case</strong><div class="muted">dashboardView.test_dashboard_runner#test_trace_path_is_named_for_the_test_case</div></td><td>-</td><td>-</td><td>0.00s</td></tr><tr><td><span class="status passed">PASSED</span></td><td><strong>test_create_post</strong><div class="muted">api.tests.test_posts_api#test_create_post</div></td><td>-</td><td>api</td><td>0.78s</td></tr></tbody>
+    <tbody><tr><td><span class="status passed">PASSED</span></td><td><strong>test_youtube_ui_in_browser</strong><div class="muted">tests.test_youtube_automation#test_youtube_ui_in_browser</div></td><td>Search YouTube and open the first video in the configured browser.</td><td>ui</td><td>22.42s</td></tr></tbody>
   </table>
 
   <h2>Recent Traces</h2>
-  <div><div class="artifact-item"><a class="link-card" href="/traces/test_youtube_ui_subscription.zip" download>test_youtube_ui_subscription.zip</a><button class="secondary-button" type="button" data-trace="test_youtube_ui_subscription.zip">Open trace viewer</button></div><div class="artifact-item"><a class="link-card" href="/traces/test_youtube_ui_in_browser.zip" download>test_youtube_ui_in_browser.zip</a><button class="secondary-button" type="button" data-trace="test_youtube_ui_in_browser.zip">Open trace viewer</button></div></div>
+  <div><div class="artifact-item"><a class="link-card" href="/traces/test_youtube_ui_in_browser.zip" download>test_youtube_ui_in_browser.zip</a><button class="secondary-button" type="button" data-trace="test_youtube_ui_in_browser.zip">Open trace viewer</button></div></div>
 
   <h2>Recent Logs</h2>
-  <div><a class="link-card" href="/logs/dashboard-run-2026-12-23_16-09-32-622632.log" target="_blank">dashboard-run-2026-12-23_16-09-32-622632.log</a><a class="link-card" href="/logs/framework-2026-12-23_16-09-35.log" target="_blank">framework-2026-12-23_16-09-35.log</a><a class="link-card" href="/logs/test_youtube_ui_subscription-2026-12-23_16-09-55.log" target="_blank">test_youtube_ui_subscription-2026-12-23_16-09-55.log</a><a class="link-card" href="/logs/test_youtube_ui_in_browser-2026-12-23_16-09-38.log" target="_blank">test_youtube_ui_in_browser-2026-12-23_16-09-38.log</a><a class="link-card" href="/logs/test_trace_viewer_only_accepts_existing_trace_in_trace_directory-2026-12-23_16-09-41.log" target="_blank">test_trace_viewer_only_accepts_existing_trace_in_trace_directory-2026-12-23_16-09-41.log</a><a class="link-card" href="/logs/test_dashboard_runner_starts_full_suite_with_browser_override-2026-12-23_16-09-41.log" target="_blank">test_dashboard_runner_starts_full_suite_with_browser_override-2026-12-23_16-09-41.log</a><a class="link-card" href="/logs/test_report_archiving_preserves_the_active_dashboard-2026-12-23_16-09-41.log" target="_blank">test_report_archiving_preserves_the_active_dashboard-2026-12-23_16-09-41.log</a><a class="link-card" href="/logs/test_logger_names_file_after_test_case-2026-12-23_16-09-41.log" target="_blank">test_logger_names_file_after_test_case-2026-12-23_16-09-41.log</a><a class="link-card" href="/logs/test_browser_fixture_rejects_unsupported_dashboard_browser-2026-12-23_16-09-41.log" target="_blank">test_browser_fixture_rejects_unsupported_dashboard_browser-2026-12-23_16-09-41.log</a><a class="link-card" href="/logs/test_trace_path_is_named_for_the_test_case-2026-12-23_16-09-41.log" target="_blank">test_trace_path_is_named_for_the_test_case-2026-12-23_16-09-41.log</a></div>
+  <div><a class="link-card" href="/logs/dashboard-run-tests-test_youtube_automation.py-test_youtube_ui_in_browser-2026-12-23_16-38-05-798202.log" target="_blank">dashboard-run-tests-test_youtube_automation.py-test_youtube_ui_in_browser-2026-12-23_16-38-05-798202.log</a><a class="link-card" href="/logs/framework-2026-12-23_16-38-09.log" target="_blank">framework-2026-12-23_16-38-09.log</a><a class="link-card" href="/logs/test_youtube_ui_in_browser-2026-12-23_16-38-12.log" target="_blank">test_youtube_ui_in_browser-2026-12-23_16-38-12.log</a><a class="link-card" href="/logs/framework-2026-12-23_16-38-12.log" target="_blank">framework-2026-12-23_16-38-12.log</a><a class="link-card" href="/logs/test_trace_viewer_only_accepts_existing_trace_in_trace_directory-2026-12-23_16-34-58.log" target="_blank">test_trace_viewer_only_accepts_existing_trace_in_trace_directory-2026-12-23_16-34-58.log</a><a class="link-card" href="/logs/test_dashboard_runner_starts_specific_test-2026-12-23_16-34-58.log" target="_blank">test_dashboard_runner_starts_specific_test-2026-12-23_16-34-58.log</a><a class="link-card" href="/logs/test_dashboard_runner_starts_full_suite_with_browser_override-2026-12-23_16-34-58.log" target="_blank">test_dashboard_runner_starts_full_suite_with_browser_override-2026-12-23_16-34-58.log</a><a class="link-card" href="/logs/test_report_archiving_preserves_the_active_dashboard-2026-12-23_16-34-58.log" target="_blank">test_report_archiving_preserves_the_active_dashboard-2026-12-23_16-34-58.log</a><a class="link-card" href="/logs/test_logger_names_file_after_test_case-2026-12-23_16-34-58.log" target="_blank">test_logger_names_file_after_test_case-2026-12-23_16-34-58.log</a><a class="link-card" href="/logs/test_browser_fixture_rejects_unsupported_dashboard_browser-2026-12-23_16-34-58.log" target="_blank">test_browser_fixture_rejects_unsupported_dashboard_browser-2026-12-23_16-34-58.log</a></div>
 
   <h2>Recent Screenshots</h2>
   <div><a class="link-card" href="/screenshots/test_youtube_ui_subscription.png" target="_blank">test_youtube_ui_subscription.png</a></div>
@@ -121,6 +131,7 @@
       return;
     }
     runStatus.textContent = `Run ${state.run_id || ""}: ${state.status}`
+      + (state.test_id ? ` — ${state.test_id}` : "")
       + (state.browser ? ` in ${state.browser}` : "")
       + (state.exit_code !== null ? ` (exit code ${state.exit_code})` : "");
     runButton.disabled = state.status === "running";
@@ -162,6 +173,31 @@
       runStatus.textContent = error.message;
     }
   }
+
+  document.querySelectorAll("[data-test-id]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      runButton.disabled = true;
+      button.disabled = true;
+      runStatus.textContent = `Starting ${button.dataset.testId}...`;
+      try {
+        const response = await fetch("/api/run", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            browser: document.getElementById("browser-select").value,
+            test_id: button.dataset.testId
+          })
+        });
+        const state = await response.json();
+        if (!response.ok) throw new Error(state.error || "Could not start the test.");
+        showRun(state);
+      } catch (error) {
+        button.disabled = false;
+        runButton.disabled = false;
+        runStatus.textContent = error.message;
+      }
+    });
+  });
 
   runButton.addEventListener("click", async () => {
     runButton.disabled = true;
