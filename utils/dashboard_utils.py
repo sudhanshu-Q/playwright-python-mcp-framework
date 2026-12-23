@@ -1,3 +1,4 @@
+import ast
 import html
 import json
 import re
@@ -57,6 +58,33 @@ class DashboardUtils:
         }
 
     @staticmethod
+    def collect_test_items(project_root: str | Path) -> list[dict[str, str]]:
+        root = Path(project_root).resolve()
+        items: list[dict[str, str]] = []
+        for relative_dir in ("tests", "api/tests"):
+            test_root = root / relative_dir
+            if not test_root.is_dir():
+                continue
+            suite = "API" if relative_dir == "api/tests" else "UI"
+            for test_file in sorted(test_root.glob("test*.py")):
+                try:
+                    tree = ast.parse(test_file.read_text(encoding="utf-8"))
+                except (OSError, SyntaxError):
+                    continue
+                for node in ast.walk(tree):
+                    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        continue
+                    if not node.name.startswith("test_"):
+                        continue
+                    relative_file = test_file.relative_to(root).as_posix()
+                    items.append({
+                        "node_id": f"{relative_file}::{node.name}",
+                        "name": node.name,
+                        "suite": suite,
+                    })
+        return items
+
+    @staticmethod
     def milliseconds_to_seconds(milliseconds: int | float | None) -> str:
         if milliseconds is None:
             return "-"
@@ -69,10 +97,13 @@ class DashboardUtils:
         dashboard_dir: str | Path,
         supported_browsers: tuple[str, ...] = ("chromium", "firefox", "webkit"),
         default_browser: str | None = None,
+        test_items: list[dict[str, str]] | None = None,
     ) -> Path:
         report_root = Path(report_dir).resolve()
         dashboard_root = Path(dashboard_dir)
         dashboard_root.mkdir(parents=True, exist_ok=True)
+        if test_items is None:
+            test_items = cls.collect_test_items(report_root.parent)
 
         latest_allure_dir, test_results = cls.get_latest_allure_results(report_root)
         pytest_report = report_root / "pytest" / "reportYouTube.html"
@@ -179,6 +210,16 @@ class DashboardUtils:
                 for log_file in log_files[:10]
             )
 
+        test_items_rows = "".join(
+            f'<tr><td><span class="suite {html.escape(item["suite"].lower(), quote=True)}">'
+            f'{html.escape(item["suite"])}</span></td>'
+            f'<td><strong>{html.escape(item["name"])}</strong>'
+            f'<div class="muted">{html.escape(item["node_id"])}</div></td>'
+            f'<td><button class="run-test-button" type="button" data-test-id="'
+            f'{html.escape(item["node_id"], quote=True)}">Run test</button></td></tr>'
+            for item in test_items
+        )
+
         browser_options = "".join(
             f'<option value="{html.escape(browser, quote=True)}"'
             f'{" selected" if browser == default_browser else ""}>'
@@ -213,6 +254,10 @@ class DashboardUtils:
     button {{ color:#fff; background:#2563eb; border:0; cursor:pointer; }}
     button:disabled {{ opacity:.55; cursor:wait; }}
     .secondary-button {{ background:#334155; margin:4px 6px; }}
+    .run-test-button {{ background:#059669; white-space:nowrap; }}
+    .suite {{ border-radius:999px; padding:4px 8px; font-size:11px; font-weight:700; }}
+    .suite.ui {{ background:rgba(59,130,246,.18); color:#93c5fd; }}
+    .suite.api {{ background:rgba(168,85,247,.18); color:#d8b4fe; }}
     .run-status {{ min-height:20px; }}
     .artifact-item {{ display:flex; align-items:center; flex-wrap:wrap; }}
     a {{ color:#93c5fd; text-decoration:none; }}
@@ -251,6 +296,12 @@ class DashboardUtils:
     <p id="run-status" class="run-status muted" role="status">No dashboard test run started.</p>
     <div id="run-artifacts" class="report-links"></div>
   </section>
+
+  <h2>Available UI and API tests</h2>
+  <table>
+    <thead><tr><th>Suite</th><th>Test</th><th>Action</th></tr></thead>
+    <tbody>{test_items_rows if test_items_rows else '<tr><td colspan="3" class="muted">No UI or API tests found.</td></tr>'}</tbody>
+  </table>
 
   <div class="cards">
     <div class="card"><strong>{total}</strong><span>Total</span></div>
@@ -309,6 +360,7 @@ class DashboardUtils:
       return;
     }}
     runStatus.textContent = `Run ${{state.run_id || ""}}: ${{state.status}}`
+      + (state.test_id ? ` — ${{state.test_id}}` : "")
       + (state.browser ? ` in ${{state.browser}}` : "")
       + (state.exit_code !== null ? ` (exit code ${{state.exit_code}})` : "");
     runButton.disabled = state.status === "running";
@@ -350,6 +402,31 @@ class DashboardUtils:
       runStatus.textContent = error.message;
     }}
   }}
+
+  document.querySelectorAll("[data-test-id]").forEach((button) => {{
+    button.addEventListener("click", async () => {{
+      runButton.disabled = true;
+      button.disabled = true;
+      runStatus.textContent = `Starting ${{button.dataset.testId}}...`;
+      try {{
+        const response = await fetch("/api/run", {{
+          method: "POST",
+          headers: {{"Content-Type": "application/json"}},
+          body: JSON.stringify({{
+            browser: document.getElementById("browser-select").value,
+            test_id: button.dataset.testId
+          }})
+        }});
+        const state = await response.json();
+        if (!response.ok) throw new Error(state.error || "Could not start the test.");
+        showRun(state);
+      }} catch (error) {{
+        button.disabled = false;
+        runButton.disabled = false;
+        runStatus.textContent = error.message;
+      }}
+    }});
+  }});
 
   runButton.addEventListener("click", async () => {{
     runButton.disabled = true;

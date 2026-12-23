@@ -23,6 +23,14 @@ def test_dashboard_includes_runner_and_artifact_controls(tmp_path, monkeypatch):
     (tmp_path / "traces" / "failed-test.zip").write_bytes(b"trace")
     (tmp_path / "logs").mkdir()
     (tmp_path / "logs" / "framework.log").write_text("run log", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_example.py").write_text(
+        "def test_example():\n    assert True\n", encoding="utf-8"
+    )
+    (tmp_path / "api" / "tests").mkdir(parents=True)
+    (tmp_path / "api" / "tests" / "test_health.py").write_text(
+        "def test_health():\n    assert True\n", encoding="utf-8"
+    )
 
     dashboard = DashboardUtils.generate(
         tmp_path / "reports",
@@ -38,6 +46,10 @@ def test_dashboard_includes_runner_and_artifact_controls(tmp_path, monkeypatch):
     assert "Open trace viewer" in content
     assert "/logs/framework.log" in content
     assert "/api/run" in content
+    assert "Available UI and API tests" in content
+    assert "test_example" in content
+    assert "test_health" in content
+    assert "Run test" in content
 
 
 def test_dashboard_runner_validates_browser_before_starting(tmp_path):
@@ -159,7 +171,7 @@ def test_dashboard_runner_starts_full_suite_with_browser_override(
 
     assert state["status"] == "running"
     assert state["browser"] == "firefox"
-    assert captured["command"] == [sys.executable, "-m", "pytest"]
+    assert captured["command"] == [sys.executable, "-m", "pytest", "tests", "api/tests"]
     assert captured["popen"]["shell"] is False
     assert "PYTEST_ADDOPTS" not in captured["popen"]["env"]
     assert captured["popen"]["env"]["PLAYWRIGHT_TEST_BROWSER"] == "firefox"
@@ -177,6 +189,33 @@ def test_dashboard_runner_starts_full_suite_with_browser_override(
             break
         time.sleep(0.01)
     assert runner.status()["status"] == "passed"
+
+
+def test_dashboard_runner_starts_specific_test(tmp_path, monkeypatch):
+    (tmp_path / "tests").mkdir()
+    test_file = tmp_path / "tests" / "test_specific.py"
+    test_file.write_text("def test_specific():\n    assert True\n", encoding="utf-8")
+    captured = {}
+
+    class FakeProcess:
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+    def fake_popen(command, **kwargs):
+        captured["command"] = command
+        captured["popen"] = kwargs
+        return FakeProcess()
+
+    monkeypatch.setattr("utils.dashboard_runner.subprocess.Popen", fake_popen)
+    runner = DashboardRunner(tmp_path, ("chromium", "firefox"))
+
+    state = runner.start("chromium", "tests/test_specific.py::test_specific")
+
+    assert state["test_id"] == "tests/test_specific.py::test_specific"
+    assert captured["command"][-1] == "tests/test_specific.py::test_specific"
 
 
 def test_trace_viewer_only_accepts_existing_trace_in_trace_directory(

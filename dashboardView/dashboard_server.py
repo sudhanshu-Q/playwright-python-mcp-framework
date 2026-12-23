@@ -90,6 +90,9 @@ class DashboardRequestHandler(http.server.SimpleHTTPRequestHandler):
         if request_path == "/api/status":
             self._send_json(200, runner.status())
             return
+        if request_path == "/api/tests":
+            self._send_json(200, {"tests": runner.get_test_items()})
+            return
         super().do_GET()
 
     def do_POST(self) -> None:
@@ -115,12 +118,16 @@ class DashboardRequestHandler(http.server.SimpleHTTPRequestHandler):
         if payload is None:
             return
         browser = payload.get("browser")
+        test_id = payload.get("test_id")
+        if test_id is not None and not isinstance(test_id, str):
+            self._send_json(400, {"error": "Invalid test node ID."})
+            return
         if not isinstance(browser, str):
             self._send_json(400, {"error": "Choose a supported browser."})
             return
 
         try:
-            run = runner.start(browser)
+            run = runner.start(browser, test_id=test_id)
         except ValueError as error:
             self._send_json(400, {"error": str(error)})
             return
