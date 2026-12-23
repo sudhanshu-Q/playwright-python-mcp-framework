@@ -53,7 +53,7 @@ Generated output:
   reports/archive/        # Timestamped previous reports
   screenshots/            # Failure screenshots
   traces/                 # Playwright trace ZIP files
-  logs/                   # Timestamped framework log files
+  logs/                   # Timestamped test-case log files
 ```
 
 ## Responsibilities
@@ -82,12 +82,13 @@ log_level=INFO
 log_to_console=true
 ```
 
-Supported levels include `DEBUG`, `INFO`, `WARNING`, `ERROR`, and `CRITICAL`. Each pytest session creates a timestamped log file such as:
+Supported levels include `DEBUG`, `INFO`, `WARNING`, `ERROR`, and `CRITICAL`. Each pytest test creates a timestamped log file named with the testcase name, such as:
 
 ```text
-logs/framework-2026-12-21_12-53-37.log
+logs/test_youtube_ui_in_browser-2026-12-21_12-53-37.log
 ```
 
+Parameterized testcase names are sanitized so brackets and invalid filename characters are replaced with hyphens.
 Use `FrameworkLogger` in custom code:
 
 ```python

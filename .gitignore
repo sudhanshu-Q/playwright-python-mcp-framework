@@ -24,5 +24,4 @@ screenshots/*
 !screenshots/.gitkeep
 traces/
 logs/
-logs/framework-*.log
 allure-results/

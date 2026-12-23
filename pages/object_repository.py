@@ -4,7 +4,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class YouTubeObjectRepository:
     base_url: str = "https://www.youtube.com"
-    subscriptions_url: str = "https://www.youtube.com/feed/subscriptions"
+    subscriptions_url: str = "https://www.youtube.com"
     search_query: str = "Playwright Python"
     search_box_locator: str = "input[name='search_query']"
     video_title_locator: str = (

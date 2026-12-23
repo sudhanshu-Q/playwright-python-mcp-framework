@@ -14,6 +14,7 @@ from config.conftest import (
 from utils.dashboard_runner import DashboardRunner
 from utils.dashboard_utils import DashboardUtils
 from utils.report_utils import ReportUtils
+from utils.logger import FrameworkLogger
 
 
 def test_dashboard_includes_runner_and_artifact_controls(tmp_path, monkeypatch):
@@ -95,6 +96,19 @@ def test_browser_fixture_rejects_unsupported_dashboard_browser(monkeypatch):
 
     with pytest.raises(ValueError, match="Unsupported PLAYWRIGHT_TEST_BROWSER"):
         browser_name_fixture.__wrapped__(request)
+
+
+def test_logger_names_file_after_test_case(tmp_path):
+    logger = FrameworkLogger.configure(
+        tmp_path,
+        "INFO",
+        console=False,
+        test_name="test_youtube_ui[chromium]",
+    )
+
+    log_files = list(tmp_path.glob("test_youtube_ui-chromium-*.log"))
+    assert log_files
+    logger.info("test log entry")
 
 
 def test_report_archiving_preserves_the_active_dashboard(tmp_path):
