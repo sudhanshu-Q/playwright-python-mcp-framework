@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import re
 
 import allure
 import pytest
@@ -15,6 +16,26 @@ from utils.logger import FrameworkLogger
 ALLURE_RESULTS_DIR: Path | None = None
 ALLURE_REPORT_DIR: Path | None = None
 ALLURE_TIMESTAMP: str | None = None
+
+
+def get_report_name(config) -> str:
+    explicit_name = os.environ.get("PYTEST_HTML_REPORT_NAME")
+    if explicit_name:
+        report_name = explicit_name
+    else:
+        node_ids = [arg for arg in getattr(config, "args", []) if "::" in arg]
+        if len(node_ids) == 1:
+            report_name = node_ids[0].rsplit("::", 1)[1]
+        else:
+            suite = os.environ.get("PYTEST_SUITE")
+            report_name = f"{suite}-suite" if suite else "all-tests"
+
+    report_name = re.sub(
+        r"[^A-Za-z0-9_.-]+", "-", report_name
+    ).strip("-." ) or "test-report"
+    if not report_name.endswith(".html"):
+        report_name = f"{report_name}.html"
+    return report_name
 
 
 def get_trace_mode() -> str:
@@ -49,6 +70,11 @@ def pytest_configure(config):
     allure_root = Path(framework_config.report_dir) / f"allure-{ALLURE_TIMESTAMP}"
     ALLURE_RESULTS_DIR = allure_root / "results"
     ALLURE_REPORT_DIR = allure_root / "report"
+
+    if hasattr(config.option, "htmlpath"):
+        html_report_dir = Path(framework_config.report_dir) / "pytest"
+        html_report_dir.mkdir(parents=True, exist_ok=True)
+        config.option.htmlpath = str(html_report_dir / get_report_name(config))
 
     if hasattr(config.option, "allure_report_dir"):
         config.option.allure_report_dir = str(ALLURE_RESULTS_DIR)

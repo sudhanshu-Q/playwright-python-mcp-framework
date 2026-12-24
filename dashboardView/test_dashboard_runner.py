@@ -8,6 +8,7 @@ import pytest
 from config import conftest as framework_conftest
 from config.conftest import (
     browser_name as browser_name_fixture,
+    get_report_name,
     get_trace_mode,
     get_trace_path,
 )
@@ -100,6 +101,21 @@ def test_trace_mode_can_be_forced_for_dashboard_runs(monkeypatch):
 def test_trace_path_is_named_for_the_test_case():
     trace_path = get_trace_path("test_youtube_ui_in_browser")
     assert trace_path.name == "test_youtube_ui_in_browser.zip"
+
+
+def test_report_name_uses_testcase_name(monkeypatch):
+    monkeypatch.delenv("PYTEST_HTML_REPORT_NAME", raising=False)
+    monkeypatch.delenv("PYTEST_SUITE", raising=False)
+    config = SimpleNamespace(args=["tests/test_example.py::test_example"])
+
+    assert get_report_name(config) == "test_example.html"
+
+
+def test_report_name_uses_suite_name(monkeypatch):
+    monkeypatch.setenv("PYTEST_HTML_REPORT_NAME", "smoke-suite.html")
+    config = SimpleNamespace(args=["tests", "api/tests"])
+
+    assert get_report_name(config) == "smoke-suite.html"
 
 
 def test_browser_fixture_rejects_unsupported_dashboard_browser(monkeypatch):
@@ -215,6 +231,8 @@ def test_dashboard_runner_starts_specific_test(tmp_path, monkeypatch):
     state = runner.start("chromium", "tests/test_specific.py::test_specific")
 
     assert state["test_id"] == "tests/test_specific.py::test_specific"
+    assert state["pytest_url"] == "/reports/pytest/test_specific.html"
+    assert captured["popen"]["env"]["PYTEST_HTML_REPORT_NAME"] == "test_specific.html"
     assert captured["command"][-1] == "tests/test_specific.py::test_specific"
 
 

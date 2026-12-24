@@ -36,7 +36,7 @@ class DashboardRunner:
             "test_id": None,
             "exit_code": None,
             "log_url": None,
-            "pytest_url": "/reports/pytest/reportYouTube.html",
+            "pytest_url": "/reports/pytest/test-report.html",
             "allure_url": None,
             "allure_status": None,
         }
@@ -73,6 +73,20 @@ class DashboardRunner:
             environment["PLAYWRIGHT_TRACE_ENABLED"] = "true"
             environment["PLAYWRIGHT_TRACE_MODE"] = "on"
             environment["PYTHONIOENCODING"] = "utf-8"
+            report_name = (
+                re.sub(
+                    r"[^A-Za-z0-9_.-]+",
+                    "-",
+                    test_id.rsplit("::", 1)[-1],
+                ).strip("-." )
+                if test_id
+                else "all-tests"
+            )
+            if not report_name:
+                report_name = "test-report"
+            if not report_name.endswith(".html"):
+                report_name = f"{report_name}.html"
+            environment["PYTEST_HTML_REPORT_NAME"] = report_name
 
             self.log_root.mkdir(parents=True, exist_ok=True)
             log_stream = log_path.open("w", encoding="utf-8")
@@ -102,7 +116,7 @@ class DashboardRunner:
                 "test_id": test_id,
                 "exit_code": None,
                 "log_url": f"/logs/{log_name}",
-                "pytest_url": "/reports/pytest/reportYouTube.html",
+                "pytest_url": f"/reports/pytest/{report_name}",
                 "allure_url": f"/reports/{allure_name}/report/index.html",
                 "allure_status": "pending",
             }

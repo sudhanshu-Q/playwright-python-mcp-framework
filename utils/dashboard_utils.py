@@ -106,7 +106,13 @@ class DashboardUtils:
             test_items = cls.collect_test_items(report_root.parent)
 
         latest_allure_dir, test_results = cls.get_latest_allure_results(report_root)
-        pytest_report = report_root / "pytest" / "reportYouTube.html"
+        pytest_report_dir = report_root / "pytest"
+        pytest_reports = (
+            sorted(pytest_report_dir.glob("*.html"), key=lambda path: path.stat().st_mtime, reverse=True)
+            if pytest_report_dir.exists()
+            else []
+        )
+        pytest_report = pytest_reports[0] if pytest_reports else pytest_report_dir / "test-report.html"
         pytest_summary = cls.parse_pytest_summary(pytest_report)
 
         status_counts = {"passed": 0, "failed": 0, "skipped": 0, "broken": 0, "unknown": 0}
@@ -162,7 +168,7 @@ class DashboardUtils:
             else:
                 allure_link = "Allure HTML report not generated"
         pytest_link = (
-            '<a href="../pytest/reportYouTube.html" target="_blank">Open pytest report</a>'
+            f'<a href="../pytest/{quote(pytest_report.name)}" target="_blank">Open pytest report</a>'
             if pytest_report.exists() else "pytest report not available"
         )
 

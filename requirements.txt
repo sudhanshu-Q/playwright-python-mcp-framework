@@ -3,3 +3,4 @@ playwright
 pytest-html
 allure-pytest
 pytest-xdist
+pytest-rerunfailures
