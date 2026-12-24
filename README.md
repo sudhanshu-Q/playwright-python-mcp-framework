@@ -370,14 +370,15 @@ Suite marker assignments:
 
 ### Run Tests in GitHub Actions
 
-The workflow in `.github/workflows/test.yml` runs smoke, sanity, and regression jobs on GitHub-hosted Ubuntu runners for pushes and pull requests. It installs Python dependencies and Chromium/Firefox, enables headless mode, generates traces, and uploads reports and logs as workflow artifacts.
+The workflow in `.github/workflows/test.yml` runs smoke, sanity, and regression jobs on GitHub-hosted Ubuntu runners only when code is pushed to `main`, including merges, and through manual workflow dispatch. It installs Python dependencies and Chromium/Firefox, enables headless mode, generates traces, and uploads reports and logs as workflow artifacts.
 
 ```yaml
 # .github/workflows/test.yml
 name: Playwright Tests
 on:
   push:
-  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 ```
 
@@ -389,7 +390,7 @@ python -m pytest -m sanity
 python -m pytest -m regression
 ```
 
-To run manually, open **Actions** → **Playwright Tests** → **Run workflow**. Download the matching `smoke-test-artifacts`, `sanity-test-artifacts`, or `regression-test-artifacts` artifact to retrieve pytest HTML/XML reports, Allure raw results, traces, screenshots, and logs.
+The workflow does not run while a pull request is open. After the pull request is merged into `main`, GitHub triggers the push event automatically. To run manually, open **Actions** → **Playwright Tests** → **Run workflow**. Download the matching `smoke-test-artifacts`, `sanity-test-artifacts`, or `regression-test-artifacts` artifact to retrieve pytest HTML/XML reports, Allure raw results, traces, screenshots, and logs.
 
 GitHub Actions uses these environment overrides:
 
