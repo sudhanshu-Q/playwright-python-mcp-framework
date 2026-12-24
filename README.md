@@ -368,6 +368,38 @@ Suite marker assignments:
 - `test_youtube_ui_in_browser`: smoke, sanity, and regression UI coverage
 - `test_youtube_ui_subscription`: sanity UI coverage
 
+### Run Tests in GitHub Actions
+
+The workflow in `.github/workflows/test.yml` runs smoke, sanity, and regression jobs on GitHub-hosted Ubuntu runners for pushes and pull requests. It installs Python dependencies and Chromium/Firefox, enables headless mode, generates traces, and uploads reports and logs as workflow artifacts.
+
+```yaml
+# .github/workflows/test.yml
+name: Playwright Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+```
+
+Each suite is executed with its pytest marker:
+
+```powershell
+python -m pytest -m smoke
+python -m pytest -m sanity
+python -m pytest -m regression
+```
+
+To run manually, open **Actions** → **Playwright Tests** → **Run workflow**. Download the matching `smoke-test-artifacts`, `sanity-test-artifacts`, or `regression-test-artifacts` artifact to retrieve pytest HTML/XML reports, Allure raw results, traces, screenshots, and logs.
+
+GitHub Actions uses these environment overrides:
+
+```text
+PLAYWRIGHT_HEADLESS=true
+PLAYWRIGHT_TEST_BROWSER=chromium or firefox
+PLAYWRIGHT_TRACE_ENABLED=true
+PLAYWRIGHT_TRACE_MODE=on
+```
+
 Run only API tests:
 
 ```powershell
