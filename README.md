@@ -667,6 +667,17 @@ Run with reports:
 py -3 -m pytest tests/test_youtube_automation.py --html=reports/pytest/test_youtube_ui_in_browser.html --self-contained-html
 ```
 
+## Release Notes
+
+Release changes are tracked in `CHANGELOG.md`. Create a semantic version tag after merging tested changes into `main`:
+
+```powershell
+git tag -a v1.0.0 -m "Release v1.0.0"
+git push origin v1.0.0
+```
+
+The `.github/workflows/release.yml` workflow creates the GitHub release and generated commit/PR notes automatically. Update `CHANGELOG.md` before tagging to describe added features, changes, fixes, testing, and known limitations.
+
 The shorter command uses options from `pytest.ini`, including `-n 2` for parallel execution:
 
 ```powershell
