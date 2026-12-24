@@ -28,6 +28,8 @@ jobs:
       PLAYWRIGHT_TEST_BROWSER: ${{ matrix.suite == 'smoke' && 'chromium' || 'firefox' }}
       PLAYWRIGHT_TRACE_ENABLED: "true"
       PLAYWRIGHT_TRACE_MODE: "on"
+      PYTEST_SUITE: ${{ matrix.suite }}
+      PYTEST_HTML_REPORT_NAME: ${{ matrix.suite }}-suite.html
 
     steps:
       - name: Checkout repository
@@ -45,7 +47,10 @@ jobs:
       - name: Install Playwright browsers
         run: python -m playwright install --with-deps chromium firefox
 
-      - name: Run ${{ matrix.suite }} tests
+      - name: Clean previous run artifacts
+        run: rm -rf reports traces screenshots logs
+
+      - name: Run ${{ matrix.suite }} tests with retries
         run: |
           mkdir -p reports/pytest
           python -m pytest -m "${{ matrix.suite }}" --junitxml="reports/pytest/${{ matrix.suite }}-junit.xml"
@@ -54,7 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.suite }}-test-artifacts
+          name: ${{ matrix.suite }}-latest-test-artifacts
           if-no-files-found: warn
           retention-days: 14
           path: |

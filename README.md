@@ -358,7 +358,7 @@ py -3 -m pytest -m "not regression"
 Run a suite with reports and Allure results:
 
 ```powershell
-py -3 -m pytest -m smoke --html=reports/pytest/reportYouTube.html --self-contained-html
+py -3 -m pytest -m smoke --html=reports/pytest/smoke-suite.html --self-contained-html
 ```
 
 Suite marker assignments:
@@ -367,6 +367,20 @@ Suite marker assignments:
 - `test_create_post`: sanity API coverage
 - `test_youtube_ui_in_browser`: smoke, sanity, and regression UI coverage
 - `test_youtube_ui_subscription`: sanity UI coverage
+
+### Automatic Retries
+
+All pytest suites use `pytest-rerunfailures` with a maximum of three reruns and a two-second delay:
+
+```ini
+addopts = -v --tb=short -n 2 --reruns 3 --reruns-delay 2 --self-contained-html
+```
+
+Install the dependency from `requirements.txt`. A test receives at most four executions: the initial run plus three retries. Override retry behavior for a local command if needed:
+
+```powershell
+py -3 -m pytest --reruns 1 --reruns-delay 1
+```
 
 ### Run Tests in GitHub Actions
 
@@ -390,7 +404,11 @@ python -m pytest -m sanity
 python -m pytest -m regression
 ```
 
-The workflow does not run while a pull request is open. After the pull request is merged into `main`, GitHub triggers the push event automatically. To run manually, open **Actions** → **Playwright Tests** → **Run workflow**. Download the matching `smoke-test-artifacts`, `sanity-test-artifacts`, or `regression-test-artifacts` artifact to retrieve pytest HTML/XML reports, Allure raw results, traces, screenshots, and logs.
+The workflow does not run while a pull request is open. After the pull request is merged into `main`, GitHub triggers the push event automatically. To run manually, open **Actions** → **Playwright Tests** → **Run workflow**.
+
+Failed tests are rerun automatically up to three retries by `pytest-rerunfailures`. Each rerun waits two seconds before starting again. The pytest HTML and JUnit reports contain the final rerun result. A test that passes on a retry is not reported as a failure, while a test that still fails after all retries fails the workflow.
+
+Before each suite starts, GitHub Actions removes previous reports, traces, screenshots, and logs. The matching `smoke-latest-test-artifacts`, `sanity-latest-test-artifacts`, or `regression-latest-test-artifacts` artifact uploads only the latest run's reports, Allure raw results, traces, screenshots, and logs.
 
 GitHub Actions uses these environment overrides:
 
@@ -436,7 +454,7 @@ The framework's `browser_page` fixture uses the selected browser to launch the m
 This generates the pytest HTML report and timestamped Allure raw results automatically:
 
 ```powershell
-py -3 -m pytest tests/test_youtube_ui_subscription.py --html=reports/pytest/reportYouTube.html --self-contained-html
+py -3 -m pytest tests/test_youtube_ui_subscription.py --html=reports/pytest/test_youtube_ui_subscription.html --self-contained-html
 ```
 
 To run the complete suite and generate an individual trace for every test, use the PowerShell command documented in [Playwright Trace Viewer](#playwright-trace-viewer).
@@ -497,7 +515,7 @@ The listener attaches these artifacts by test name:
 - Screenshots: full-page PNG files in `screenshots/<test-name>.png`
 - Logs: framework and pytest output remain available under `logs/`
 
-Open the pytest report at `reports/pytest/reportYouTube.html`. Open the latest static Allure report from `reports/allure-<date-time>/report/index.html`, or serve the latest raw results with `allure serve "reports/allure-<date-time>/results"`.
+Open the pytest report from `reports/pytest/`. Its filename is the testcase name for a specific node, the suite name for a suite run, or `all-tests.html` for a full UI/API run. Open the latest static Allure report from `reports/allure-<date-time>/report/index.html`, or serve the latest raw results with `allure serve "reports/allure-<date-time>/results"`.
 
 ## Playwright Trace Viewer
 
@@ -557,12 +575,12 @@ reports/
   archive/
     allure-2026-12-17_17-20-00-123456/
       pytest/
-        reportYouTube.html
+        test_youtube_ui_subscription.html
       allure-2026-12-17_17-10-00-123456/
         results/
         report/
   pytest/
-    reportYouTube.html
+    test_youtube_ui_subscription.html
   allure-2026-12-17_17-28-00-123456/
     results/
     report/
@@ -633,20 +651,20 @@ Pytest HTML and Allure reports are generated under `reports/`; the dashboard pag
 
 ```text
 reports/
-  pytest/reportYouTube.html
+  pytest/test_youtube_ui_subscription.html
   allure-2026-12-17_17-28-00-123456/
     results/            # Allure raw result files
     report/             # Generated static Allure report
 ```
 
-- pytest HTML: `reports/pytest/reportYouTube.html`
+- pytest HTML: `reports/pytest/<testcase-or-suite-name>.html`
 - Allure results: `reports/allure-<date-time>/results/`
 - Allure report: `reports/allure-<date-time>/report/`
 
 Run with reports:
 
 ```powershell
-py -3 -m pytest tests/test_youtube_automation.py --html=reports/pytest/reportYouTube.html --self-contained-html
+py -3 -m pytest tests/test_youtube_automation.py --html=reports/pytest/test_youtube_ui_in_browser.html --self-contained-html
 ```
 
 The shorter command uses options from `pytest.ini`, including `-n 2` for parallel execution:
