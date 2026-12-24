@@ -1,0 +1,63 @@
+name: Playwright Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.suite }} suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - smoke
+          - sanity
+          - regression
+
+    env:
+      PLAYWRIGHT_HEADLESS: "true"
+      PLAYWRIGHT_TEST_BROWSER: ${{ matrix.suite == 'smoke' && 'chromium' || 'firefox' }}
+      PLAYWRIGHT_TRACE_ENABLED: "true"
+      PLAYWRIGHT_TRACE_MODE: "on"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright browsers
+        run: python -m playwright install --with-deps chromium firefox
+
+      - name: Run ${{ matrix.suite }} tests
+        run: |
+          mkdir -p reports/pytest
+          python -m pytest -m "${{ matrix.suite }}" --junitxml="reports/pytest/${{ matrix.suite }}-junit.xml"
+
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-test-artifacts
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            reports/
+            traces/
+            screenshots/
+            logs/

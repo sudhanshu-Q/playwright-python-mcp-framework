@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import os
 from pathlib import Path
 
 
@@ -90,8 +91,20 @@ class LogConfig:
 
 _properties = PropertiesConfig()
 _log_properties = PropertiesConfig(Path(__file__).with_name("log.properties"))
-_browser_name = _properties.get_browser_name()
-_browser_channel = _properties.get_optional("browser_channel")
+_browser_name = os.getenv("PLAYWRIGHT_TEST_BROWSER", _properties.get_browser_name()).lower()
+if _browser_name == "chrome":
+    _browser_name = "chromium"
+_browser_channel = os.getenv("PLAYWRIGHT_TEST_BROWSER_CHANNEL", _properties.get_optional("browser_channel") or "") or None
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    value = value.strip().lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"{name} must be true or false")
+    return value == "true"
 
 log_config = LogConfig(
     log_dir=_log_properties.get_required("log_dir"),
@@ -102,7 +115,7 @@ log_config = LogConfig(
 config = TestConfig(
     browser_name=_browser_name,
     browser_channel=_browser_channel,
-    headless=_properties.get_bool("headless"),
+    headless=_env_bool("PLAYWRIGHT_HEADLESS", _properties.get_bool("headless")),
     slow_mo=_properties.get_int("slow_mo"),
     default_timeout_ms=_properties.get_int("default_timeout_ms"),
     screenshot_dir=_properties.get_required("screenshot_dir"),
